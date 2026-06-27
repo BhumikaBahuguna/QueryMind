@@ -1,0 +1,94 @@
+# Module 6 — Core Query Flow
+# Phase: 6
+# Status: Complete
+
+## What This Module Does
+Implements the complete query lifecycle pipeline:
+    Natural Language Question → AI SQL Generation → Syntax Validation (sqlglot)
+    → Risk Assessment → Safe Execution → History & Audit Logging → Results
+
+This is the core value of QueryMind — converting plain English into validated,
+executed SQL against the user's own database.
+
+## Files Created
+
+### New Files:
+- backend/services/query_service.py  — SQL validation, execution, history/audit logging
+- backend/routers/query.py           — Query generation, validation, execution, explanation
+- backend/routers/history.py         — Query history listing, retrieval, deletion
+- docs/modules/mod6.txt              — This documentation file
+
+### Files Modified:
+- backend/main.py                    — Registered query and history routers
+- README.md                          — Updated build progress (Phase 6 complete)
+- docs/api_reference.md              — Documented query and history endpoints
+
+## Endpoints Created
+
+### Query Endpoints (/api/query)
+- POST /api/query/generate    — Generate SQL from natural language (AI only, no execution)
+- POST /api/query/validate    — Validate SQL syntax without executing
+- POST /api/query/execute     — Execute SQL against user's database (with history logging)
+- POST /api/query/explain     — Get plain-English explanation of a SQL query
+- POST /api/query/full        — Full pipeline: generate → validate → auto-execute → log
+
+### History Endpoints (/api/history)
+- GET    /api/history/        — List query history (paginated, filterable by connection_id)
+- GET    /api/history/{id}    — Get a specific history entry
+- DELETE /api/history/{id}    — Delete a specific history entry
+
+## Functions and Classes
+
+### backend/services/query_service.py
+- validate_sql(sql, dialect)      — Validates SQL syntax using sqlglot
+- assess_risk(sql)                — Classifies risk: safe/moderate/dangerous
+- execute_query(conn_id, sql, db) — Executes SQL against user's database
+- _execute_postgresql(conn, sql)  — PostgreSQL-specific execution
+- _execute_mysql(conn, sql)       — MySQL-specific execution
+- _serialize_value(value)         — Converts DB values to JSON-serializable types
+- log_query_history(...)          — Logs SQL text + metadata to history (never results)
+- log_audit(...)                  — Logs hashed user_id + query to audit trail
+
+### backend/routers/query.py
+- generate_query()                — POST /api/query/generate
+- validate_query()                — POST /api/query/validate
+- execute_query_endpoint()        — POST /api/query/execute
+- explain_query()                 — POST /api/query/explain
+- full_pipeline()                 — POST /api/query/full
+
+### backend/routers/history.py
+- list_history()                  — GET /api/history/
+- get_history_entry()             — GET /api/history/{id}
+- delete_history_entry()          — DELETE /api/history/{id}
+
+## Full Pipeline Flow (/api/query/full)
+
+1. User sends: {question, connection_id, auto_execute}
+2. Server fetches cached schema for the connection
+3. AI (Gemini) generates SQL from question + schema
+4. sqlglot validates the generated SQL syntax
+5. Risk level is assessed (safe/moderate/dangerous)
+6. If auto_execute=true AND risk=safe → executes automatically
+7. Logs to query_history (SQL text + metadata, never result rows)
+8. Logs to audit_log (hashed user_id + hashed query for compliance)
+9. Returns: sql, explanation, risk_level, validation, results, suggestions
+
+## Security Properties
+- SQL validated by sqlglot before execution
+- 30-second query timeout prevents runaway operations
+- 500-row result limit prevents memory exhaustion
+- Result rows returned to client but NEVER stored in database
+- History stores only: sql_text, row_count, exec_time_ms, risk_level
+- Audit log stores HASHED user_id and query text (not plaintext)
+- Risk classification warns users before destructive operations
+- Connection ownership verified on every request
+
+## Testing Performed
+1. Started server with all routers registered (auth, connections, query, history)
+2. Logged in as test user → received JWT token
+3. Hit POST /api/query/full with:
+   - question: "Show me all users with their email addresses"
+   - connection_id: 1
+   - auto_execute: true
+4. Verified: AI generated correct SQL, sqlglot validated, executed, returned results
+5. Confirmed history_id=1 was created in query_history table
