@@ -1,0 +1,76 @@
+# Module 1 — Frontend Initialization
+# Phase: 1
+# Status: Complete
+
+## What This Module Does
+Initializes the Next.js 14 frontend project with TypeScript, Tailwind CSS, ESLint, 
+and the App Router. Installs all required npm dependencies for the full frontend 
+feature set including Monaco Editor (SQL syntax highlighting), axios (HTTP client), 
+lucide-react (icons), recharts (charts), and next-auth (reserved for future OAuth).
+
+## Files Created
+
+### New Files:
+- frontend/                          — Next.js 14 project root (created by create-next-app)
+- frontend/package.json              — npm dependencies and scripts
+- frontend/tsconfig.json             — TypeScript configuration
+- frontend/next.config.ts            — Next.js configuration
+- frontend/postcss.config.mjs        — PostCSS configuration (Tailwind)
+- frontend/eslint.config.mjs         — ESLint configuration
+- frontend/app/layout.tsx            — Root layout component (auto-generated)
+- frontend/app/page.tsx              — Home page (auto-generated, will be replaced in Phase 10)
+- frontend/app/globals.css           — Global styles with Tailwind directives
+- frontend/.env.local.example        — Frontend environment variable template
+
+### Files Modified:
+- README.md                          — Updated build progress table (Phase 1 complete)
+
+## Dependencies Installed (npm)
+
+| Package               | Purpose                                              |
+|-----------------------|------------------------------------------------------|
+| next 16.x             | React framework with App Router and SSR              |
+| react 19.x            | UI library                                           |
+| react-dom 19.x        | React DOM renderer                                   |
+| typescript 5.x        | Type safety                                          |
+| tailwindcss 4.x       | Utility-first CSS framework                          |
+| @monaco-editor/react  | Browser-embedded SQL editor with syntax highlighting |
+| axios                 | HTTP client for backend API calls                    |
+| next-auth             | Auth framework (reserved for future Google OAuth)    |
+| lucide-react          | SVG icon library                                     |
+| recharts              | Charting library (reserved for future features)      |
+
+## Environment Variables Introduced
+
+| Variable              | Required Now? | Description                                   |
+|-----------------------|---------------|-----------------------------------------------|
+| NEXT_PUBLIC_API_URL   | No (Phase 10) | Backend API URL (default: http://localhost:8000) |
+| NEXTAUTH_URL          | No (skipped)  | NextAuth callback URL                         |
+| NEXTAUTH_SECRET       | No (skipped)  | NextAuth session encryption secret            |
+| GOOGLE_CLIENT_ID      | No (skipped)  | Google OAuth Client ID                        |
+| GOOGLE_CLIENT_SECRET  | No (skipped)  | Google OAuth Client Secret                    |
+
+## How to Test This Module
+
+1. Open PowerShell and navigate to the frontend directory:
+   cd c:\Users\bhumi\OneDrive\Documents\GitHub\QueryMind\frontend
+
+2. Start the development server:
+   npm run dev
+
+3. Open http://localhost:3000 in your browser
+
+4. You should see the default Next.js welcome page with the Next.js logo
+
+5. Press Ctrl+C in the terminal to stop the dev server
+
+## Decisions Made
+- Google OAuth SKIPPED for initial setup — will use email/password + JWT (Phase 3)
+- No .env.local file needed until Phase 10
+- next-auth installed but not configured — reserved for future Google OAuth integration
+- Monaco Editor installed but not imported yet — will be used in Phase 10 (QueryCard component)
+
+## Windows-Specific Notes
+- Used npx create-next-app on Windows PowerShell — works identically to Mac/Linux
+- npm commands are the same on all platforms
+- Dev server runs on http://localhost:3000 (same on all platforms)
