@@ -1,0 +1,59 @@
+# Module 3 — Authentication (JWT + bcrypt)
+# Phase: 3
+# Status: Complete
+
+## What This Module Does
+Implements email/password authentication using bcrypt for secure password hashing and 
+JWT for session management. Exposes a FastAPI router with endpoints for user registration,
+login, and fetching the current authenticated user's profile. Creates the core dependency
+(`get_current_user`) used to protect subsequent API routes.
+
+## Files Created
+
+### New Files:
+- backend/utils/security.py       — Password hashing (bcrypt) & JWT handling
+- backend/routers/auth.py         — Registration and login endpoints
+- backend/main.py                 — Minimal FastAPI entry point for testing auth
+- backend/requirements.txt        — Frozen Python dependencies
+- docs/modules/mod3.txt           — This documentation file
+
+### Files Modified:
+- README.md                       — Updated build progress (Phase 3 complete)
+- docs/api_reference.md           — Documented the new Auth endpoints
+- backend/.env                    — Added JWT_SECRET and token expirations
+
+## Endpoints Created
+- POST /api/auth/register
+- POST /api/auth/login
+- GET  /api/auth/me
+
+## Dependencies Added (backend)
+- fastapi, uvicorn[standard]      — Web framework and ASGI server
+- python-jose[cryptography]       — JWT token generation and decoding
+- passlib[bcrypt]                 — Secure password hashing
+- asyncpg                         — High-performance PostgreSQL driver
+- python-multipart                — Form data parsing (OAuth2PasswordRequestForm)
+- python-dotenv                   — Loading environment variables
+- email-validator                 — Pydantic EmailStr validation
+
+## Environment Variables Introduced
+
+| Variable                      | Required | Description                                    |
+|-------------------------------|----------|------------------------------------------------|
+| JWT_SECRET                    | Yes      | Secret key used to sign JSON Web Tokens        |
+| JWT_ALGORITHM                 | Yes      | Signing algorithm (default: HS256)             |
+| ACCESS_TOKEN_EXPIRE_MINUTES   | Yes      | Short-lived token lifespan (default: 15)       |
+| REFRESH_TOKEN_EXPIRE_DAYS     | Yes      | Long-lived token lifespan (default: 7)         |
+
+## Testing Performed
+1. Verified Python virtual environment activation
+2. Successfully installed 16+ packages via pip
+3. Started FastAPI development server (uvicorn)
+4. Hit /health endpoint to verify server is running
+5. Hit POST /api/auth/register with a test user to verify DB insertion and JWT creation
+
+## Windows-Specific Notes
+- Used `venv\Scripts\activate` to activate the virtual environment instead of `source`
+- Used `venv\Scripts\uvicorn.exe` and `venv\Scripts\pip.exe` to run commands without needing full activation
+- Encountered a Pydantic `email-validator` missing dependency, installed it and updated requirements.txt
+- Used PowerShell `Invoke-RestMethod` to simulate HTTP requests for testing.
