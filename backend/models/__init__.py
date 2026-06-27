@@ -1,0 +1,1 @@
+# QueryMind backend models package
