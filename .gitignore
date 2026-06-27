@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Python
+__pycache__/
+venv/
+*.pyc
+*.egg-info/
+.pytest_cache/
+
+# Environment variables (NEVER commit these)
+.env
+.env.local
+
+# Build outputs
+.next/
+dist/
+
+# IDE
+.vscode/
+.idea/
+
+# OS files
+Thumbs.db
+.DS_Store
+
+# Docker volumes
+pgdata/
