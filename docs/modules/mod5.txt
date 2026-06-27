@@ -1,0 +1,94 @@
+# Module 5 — AI Service Layer
+# Phase: 5
+# Status: Complete
+
+## What This Module Does
+Provides a unified AI interface for converting natural language questions into SQL 
+queries. Supports three LLM providers (Gemini, Ollama, OpenAI) through a single 
+generate_sql() function. The active provider is selected via the LLM_PROVIDER env var.
+Also provides explain_sql() for generating plain-English explanations of SQL queries.
+
+## Files Created
+
+### New Files:
+- backend/services/ai_service.py   — Unified LLM interface (3 providers)
+- docs/modules/mod5.txt            — This documentation file
+
+### Files Modified:
+- backend/requirements.txt         — Added google-genai, tenacity
+- README.md                        — Updated build progress (Phase 5 complete)
+
+## Functions and Classes
+
+### backend/services/ai_service.py
+
+#### Core Functions:
+- generate_sql(question, schema_tables, dialect, provider)
+    → Main entry point for NL-to-SQL conversion
+    → Returns: {sql, explanation, risk_level, suggestions, provider_used}
+
+- explain_sql(sql, dialect, provider)
+    → Generates plain-English explanation of a SQL query
+    → Returns: explanation string
+
+#### Internal Functions:
+- _build_schema_context(schema_tables)  — Formats schema for LLM prompt
+- _build_user_prompt(question, schema_tables, dialect)  — Builds full prompt
+- _parse_llm_response(raw_text)  — Extracts JSON from LLM response (handles markdown wrapping)
+- _generate_with_gemini(q, s, d)  — Google Gemini 2.5 Flash Lite provider
+- _generate_with_ollama(q, s, d)  — Local Ollama provider
+- _generate_with_openai(q, s, d)  — OpenAI GPT-4o-mini provider
+
+## LLM Provider Architecture
+
+| Provider | SDK                | Default Model          | Cost     |
+|----------|--------------------|------------------------|----------|
+| gemini   | google-genai       | gemini-2.5-flash-lite  | Free     |
+| ollama   | httpx (HTTP API)   | llama3                 | Free     |
+| openai   | openai             | gpt-4o-mini            | Paid     |
+
+Provider selection: LLM_PROVIDER env var (default: gemini)
+Override per-request: provider parameter in generate_sql()
+
+## System Prompt Design
+The system prompt enforces:
+- JSON response format: {sql, explanation, risk_level, suggestions}
+- Risk classification: safe / moderate / dangerous
+- No SELECT * — always list specific columns
+- LIMIT 100 default on SELECT queries
+- Proper JOIN syntax (no comma-separated tables)
+- Only uses columns from the provided schema — never guesses
+
+## Environment Variables Introduced
+
+| Variable        | Required | Description                                    |
+|-----------------|----------|------------------------------------------------|
+| LLM_PROVIDER    | No       | Active provider: gemini, ollama, or openai     |
+| GEMINI_API_KEY  | Yes*     | Google Gemini API key (* if using gemini)      |
+| GEMINI_MODEL    | No       | Override model name (default: gemini-2.5-flash-lite) |
+| OLLAMA_BASE_URL | No       | Ollama server URL (default: http://localhost:11434) |
+| OLLAMA_MODEL    | No       | Ollama model name (default: llama3)            |
+| OPENAI_API_KEY  | Yes*     | OpenAI API key (* if using openai)             |
+| OPENAI_MODEL    | No       | OpenAI model name (default: gpt-4o-mini)       |
+
+## Dependencies Added
+- google-genai  — New Google Gemini SDK (replaces deprecated google-generativeai)
+- tenacity      — Retry logic (dependency of google-genai)
+
+## Testing Performed
+1. Created test_ai.py with sample schema and natural language question
+2. Ran against Gemini API with real API key
+3. Verified correct SQL generation (JOIN, GROUP BY, HAVING)
+4. Verified explanation, risk_level, and suggestions fields populated
+5. Confirmed JSON parsing handles markdown-wrapped responses
+
+## Issues Encountered and Resolved
+- google.generativeai package deprecated → migrated to google.genai
+- gemini-1.5-flash model not found → switched to gemini-2.5-flash-lite
+- gemini-2.0-flash quota exhausted (limit: 0) → gemini-2.5-flash-lite has better free quota
+
+## Security Properties
+- LLM only sees schema structure (table names, column names, types, keys)
+- LLM NEVER sees actual data rows
+- API keys stored in .env (gitignored), never in source code
+- Risk level classification helps prevent accidental destructive operations
