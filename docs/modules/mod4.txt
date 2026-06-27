@@ -1,0 +1,79 @@
+# Module 4 — Database Connection Management
+# Phase: 4
+# Status: Complete
+
+## What This Module Does
+Allows users to securely save, test, and manage database connection strings.
+Connection strings are encrypted with AES-256 (Fernet) before storage — the 
+plain-text version only exists in memory during connection testing and schema 
+extraction. Schema structure (tables, columns, keys) is extracted from 
+information_schema and cached for use by the AI query generator.
+
+## Files Created
+
+### New Files:
+- backend/utils/encryption.py         — AES-256 Fernet encrypt/decrypt utilities
+- backend/services/schema_service.py   — Test connection, extract schema, cache schema
+- backend/routers/connections.py       — Connection CRUD endpoints (6 endpoints)
+- docs/modules/mod4.txt               — This documentation file
+
+### Files Modified:
+- backend/main.py                     — Registered connections router
+- README.md                           — Updated build progress (Phase 4 complete)
+- docs/api_reference.md               — Documented connection endpoints
+
+## Functions and Classes
+
+### backend/utils/encryption.py
+- _get_fernet()                  — Creates Fernet instance from ENCRYPTION_KEY env var
+- encrypt_connection_string(s)   — Encrypts a plain-text connection string for storage
+- decrypt_connection_string(s)   — Decrypts a stored ciphertext back to plain-text
+
+### backend/services/schema_service.py
+- test_connection(conn_str)      — Tests if a connection string is valid (5s timeout)
+- extract_schema(conn_str)       — Extracts table/column structure from information_schema
+- _extract_postgresql_schema()   — PostgreSQL-specific schema extraction
+- _extract_mysql_schema()        — MySQL-specific schema extraction
+- cache_schema(conn_id, tables, db) — Caches extracted schema in metadata DB
+
+### backend/routers/connections.py
+- test_db_connection()           — POST /api/connections/test
+- save_connection()              — POST /api/connections/
+- list_connections()             — GET /api/connections/
+- get_schema()                   — GET /api/connections/{id}/schema
+- refresh_schema()               — POST /api/connections/{id}/refresh
+- delete_connection()            — DELETE /api/connections/{id}
+
+## Endpoints Created
+- POST   /api/connections/test          — Test connection without saving
+- POST   /api/connections/              — Save connection (encrypt + extract schema)
+- GET    /api/connections/              — List user's saved connections
+- GET    /api/connections/{id}/schema   — Get cached schema for a connection
+- POST   /api/connections/{id}/refresh  — Re-extract and refresh cached schema
+- DELETE /api/connections/{id}          — Delete a saved connection
+
+## Environment Variables Introduced
+
+| Variable        | Required | Description                                           |
+|-----------------|----------|-------------------------------------------------------|
+| ENCRYPTION_KEY  | Yes      | AES-256 Fernet key for connection string encryption.  |
+|                 |          | Generate ONCE. Never change. Loss = unrecoverable.    |
+
+## Testing Performed
+1. Started FastAPI server with connections router registered
+2. Logged in with test user — received JWT token
+3. Saved a real PostgreSQL connection (Railway DB) with authentication
+4. Verified: connection encrypted, 5 tables cached (schema extraction working)
+5. Verified connection string is NOT returned in any API response
+
+## Security Properties Verified
+- Connection string encrypted with AES-256 before database storage
+- Plain-text connection string only exists in memory during active operations
+- Schema extraction reads ONLY information_schema — never user data
+- All endpoints require JWT authentication
+- Connection ownership enforced via user_id WHERE clause
+
+## Windows-Specific Notes
+- Used venv\Scripts\uvicorn.exe to run the server
+- Generated ENCRYPTION_KEY using venv\Scripts\python.exe (not system Python)
+- PowerShell Invoke-RestMethod used for API testing
