@@ -13,7 +13,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 
-from routers import auth, connections
+from routers import auth, connections, query, history
 from utils.database import close_pool
 
 load_dotenv()
@@ -42,8 +42,8 @@ app.add_middleware(
 app.include_router(auth.router, prefix="/api/auth", tags=["Authentication"])
 
 app.include_router(connections.router, prefix="/api/connections", tags=["Connections"])
-# Phase 6: app.include_router(query.router, prefix="/api/query", tags=["Query"])
-# Phase 6: app.include_router(history.router, prefix="/api/history", tags=["History"])
+app.include_router(query.router, prefix="/api/query", tags=["Query"])
+app.include_router(history.router, prefix="/api/history", tags=["History"])
 
 
 # ─── Lifecycle Events ────────────────────────────────────────────────────────
