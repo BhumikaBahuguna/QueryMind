@@ -1,0 +1,47 @@
+# QueryMind — Docker Compose
+# Orchestrates backend (FastAPI) + frontend (Next.js)
+#
+# Usage:
+#   docker compose up --build        → Build and start all services
+#   docker compose up -d             → Start in detached mode
+#   docker compose down              → Stop all services
+#   docker compose logs -f backend   → Follow backend logs
+#
+# The PostgreSQL database is hosted on Railway (external).
+# No local database container is needed.
+
+services:
+  # ─── Backend (FastAPI) ───────────────────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: querymind-backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./backend/.env
+    environment:
+      - PYTHONUNBUFFERED=1
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  # ─── Frontend (Next.js) ─────────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: querymind-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://backend:8000
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
