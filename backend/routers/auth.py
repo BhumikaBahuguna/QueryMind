@@ -9,9 +9,11 @@ Endpoints:
 The get_current_user dependency is imported by other routers to protect endpoints.
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from pydantic import BaseModel, EmailStr
+
+from utils.rate_limiter import limiter
 
 from utils.database import get_db
 from utils.security import (
@@ -100,7 +102,8 @@ async def get_current_user(
 
 
 @router.post("/register", response_model=LoginResponse, status_code=status.HTTP_201_CREATED)
-async def register(req: RegisterRequest, db=Depends(get_db)):
+@limiter.limit("5/minute")
+async def register(request: Request, req: RegisterRequest, db=Depends(get_db)):
     """Register a new user account.
     
     - Validates email uniqueness
@@ -156,7 +159,9 @@ async def register(req: RegisterRequest, db=Depends(get_db)):
 
 
 @router.post("/login", response_model=LoginResponse)
+@limiter.limit("10/minute")
 async def login(
+    request: Request,
     form: OAuth2PasswordRequestForm = Depends(),
     db=Depends(get_db),
 ):

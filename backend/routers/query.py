@@ -13,8 +13,10 @@ All endpoints require authentication (Bearer token).
 
 import json
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
+
+from utils.rate_limiter import limiter
 
 from routers.auth import get_current_user
 from utils.database import get_db
@@ -68,7 +70,9 @@ class FullPipelineRequest(BaseModel):
 
 
 @router.post("/generate")
+@limiter.limit("5/5minutes")
 async def generate_query(
+    request: Request,
     req: GenerateRequest,
     user: dict = Depends(get_current_user),
     db=Depends(get_db),
@@ -143,7 +147,9 @@ async def validate_query(
 
 
 @router.post("/execute")
+@limiter.limit("5/5minutes")
 async def execute_query_endpoint(
+    request: Request,
     req: ExecuteRequest,
     user: dict = Depends(get_current_user),
     db=Depends(get_db),
@@ -227,7 +233,9 @@ async def execute_query_endpoint(
 
 
 @router.post("/explain")
+@limiter.limit("10/5minutes")
 async def explain_query(
+    request: Request,
     req: ExplainRequest,
     user: dict = Depends(get_current_user),
 ):
@@ -245,7 +253,9 @@ async def explain_query(
 
 
 @router.post("/full")
+@limiter.limit("5/5minutes")
 async def full_pipeline(
+    request: Request,
     req: FullPipelineRequest,
     user: dict = Depends(get_current_user),
     db=Depends(get_db),
