@@ -1,0 +1,67 @@
+# Module 7 — Rate Limiting & Security Hardening
+# Phase: 7
+# Status: Complete
+
+## What This Module Does
+Adds per-user rate limiting via slowapi and security hardening middleware to the 
+FastAPI backend. Rate limits protect against API abuse and brute-force attacks.
+Security headers prevent common web vulnerabilities. A request size limiter 
+prevents oversized payload abuse.
+
+## Files Created
+
+### New Files:
+- backend/utils/rate_limiter.py    — slowapi limiter config with JWT-based user keying
+- docs/modules/mod7.txt            — This documentation file
+
+### Files Modified:
+- backend/main.py                  — Integrated slowapi, security headers, request size limiter
+- backend/routers/query.py         — Added rate limits to generate, execute, explain, full
+- backend/routers/auth.py          — Added rate limits to register and login
+- README.md                        — Updated build progress (Phase 7 complete)
+
+## Rate Limits Applied
+
+| Endpoint                | Limit             | Key            | Purpose                      |
+|-------------------------|--------------------|----------------|------------------------------|
+| POST /api/auth/register | 5/minute           | IP address     | Prevent spam account creation |
+| POST /api/auth/login    | 10/minute          | IP address     | Brute-force protection       |
+| POST /api/query/generate| 5/5 minutes        | User ID (JWT)  | LLM cost protection          |
+| POST /api/query/execute | 5/5 minutes        | User ID (JWT)  | Database abuse protection    |
+| POST /api/query/explain | 10/5 minutes       | User ID (JWT)  | LLM cost protection          |
+| POST /api/query/full    | 5/5 minutes        | User ID (JWT)  | LLM + DB abuse protection    |
+
+## Security Headers Added
+
+| Header                   | Value                             | Purpose                        |
+|--------------------------|-----------------------------------|--------------------------------|
+| X-Content-Type-Options   | nosniff                           | Prevents MIME-type sniffing    |
+| X-Frame-Options          | DENY                              | Prevents clickjacking          |
+| X-XSS-Protection         | 1; mode=block                     | Legacy XSS protection         |
+| Referrer-Policy          | strict-origin-when-cross-origin   | Limits referrer information    |
+| Cache-Control            | no-store                          | Prevents API response caching  |
+
+## Request Size Limit
+- Maximum request body: 1 MB (1,048,576 bytes)
+- Returns HTTP 413 if exceeded
+- Normal QueryMind requests are well under this limit
+
+## Functions and Classes
+
+### backend/utils/rate_limiter.py
+- _get_user_id_from_request(request)  — Extracts user ID from JWT for per-user limiting
+- limiter                              — Singleton Limiter instance used by all routers
+
+## Architecture Notes
+- Rate limiting is per-user (via JWT), NOT per-IP
+  → Correct behavior behind proxies, load balancers, shared IPs
+  → Falls back to IP for unauthenticated endpoints (register, login)
+- slowapi uses in-memory storage by default (resets on server restart)
+  → For production, can be upgraded to Redis-backed storage
+- Security headers are applied via middleware (every response)
+- Request size check happens before routing (rejects early)
+
+## Testing Performed
+1. Started server with rate limiter, security headers, and size limiter
+2. Verified /health endpoint responds with status 200
+3. Confirmed no import errors or middleware conflicts

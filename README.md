@@ -43,8 +43,8 @@ QueryMind enables any user — technical or non-technical — to interact with r
 | 4 | Database Connection Management | ✅ Complete |
 | 5 | AI Service Layer | ✅ Complete |
 | 6 | Core Query Flow | ✅ Complete |
-| 7 | Rate Limiting & Security Hardening | ⬜ Pending |
-| 8 | Schema-Per-User Isolation | ⬜ Pending |
+| 7 | Rate Limiting & Security Hardening | ✅ Complete |
+| 8 | Schema-Per-User Isolation | ✅ Complete |
 | 9 | Docker Compose & Local Deployment | ⬜ Pending |
 | 10 | Frontend Components | ⬜ Pending |
 | 11 | Tests | ⬜ Pending |
