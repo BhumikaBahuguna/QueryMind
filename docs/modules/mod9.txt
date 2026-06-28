@@ -1,0 +1,58 @@
+# Module 9 — Docker Compose & Local Deployment
+# Phase: 9
+# Status: Complete
+
+## What This Module Does
+Containerizes both backend (FastAPI) and frontend (Next.js) with Docker,
+and orchestrates them via docker-compose.yml. Enables one-command local
+deployment with `docker compose up --build`.
+
+## Files Created
+
+### New Files:
+- backend/Dockerfile               — Python 3.11 slim, installs deps, runs uvicorn
+- backend/.dockerignore             — Excludes venv, __pycache__, .env, test files
+- frontend/Dockerfile              — Multi-stage Node 20 Alpine build (deps → build → run)
+- frontend/.dockerignore           — Excludes node_modules, .next, .env.local
+- docker-compose.yml               — Orchestrates backend + frontend services
+- docs/modules/mod9.txt            — This documentation file
+
+### Files Modified:
+- README.md                        — Updated build progress (Phase 9 complete)
+
+## Architecture
+
+### Backend Container (querymind-backend)
+- Base: python:3.11-slim
+- System deps: gcc, libpq-dev (for asyncpg, cryptography)
+- Port: 8000
+- Health check: GET /health every 30s
+- Env: loaded from backend/.env via env_file
+
+### Frontend Container (querymind-frontend)
+- Base: node:20-alpine (multi-stage)
+- Stage 1 (deps): npm ci
+- Stage 2 (builder): npm run build
+- Stage 3 (runner): minimal production image
+- Port: 3000
+- Depends on: backend (waits for health check)
+
+### External Database
+- PostgreSQL hosted on Railway (no local DB container needed)
+- Connection string in backend/.env → DATABASE_URL
+
+## Usage Commands
+- `docker compose up --build`        → Build and start all services
+- `docker compose up -d`             → Start in detached (background) mode
+- `docker compose down`              → Stop all services
+- `docker compose logs -f backend`   → Follow backend logs
+- `docker compose logs -f frontend`  → Follow frontend logs
+
+## Docker Version
+- Docker Engine: 29.3.1
+
+## Why No Local PostgreSQL Container?
+The project uses Railway PostgreSQL (hosted), which is already configured
+and contains all tables + data. Running a local PostgreSQL would require
+re-running all migrations. Since Railway is free-tier and always accessible,
+a local DB container adds complexity with no benefit for this project.
