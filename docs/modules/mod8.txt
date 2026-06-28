@@ -1,0 +1,55 @@
+# Module 8 — Schema-Per-User Isolation (Demo Database)
+# Phase: 8
+# Status: Complete
+
+## What This Module Does
+Provides a sandboxed demo database so users can try QueryMind without connecting
+their own database. Each user gets an isolated PostgreSQL schema (demo_user_{id})
+with 4 pre-populated sample tables. Schemas are fully isolated — users cannot see
+or modify other users' demo data.
+
+## Files Created
+
+### New Files:
+- backend/services/demo_service.py  — Schema creation, data population, isolated execution
+- backend/routers/demo.py           — Demo database API endpoints (5 endpoints)
+- docs/modules/mod8.txt             — This documentation file
+
+### Files Modified:
+- backend/main.py                   — Registered demo router
+- README.md                         — Updated build progress (Phase 8 complete)
+
+## Sample Data Created Per User
+
+### departments (5 rows)
+Engineering, Marketing, Sales, Human Resources, Finance
+
+### employees (12 rows)
+Realistic names, salaries ($72k-$115k), hire dates, emails, department assignments
+
+### projects (7 rows)
+Website Redesign, Mobile App v2, Q2 Marketing Campaign, Sales Dashboard, etc.
+
+### assignments (13 rows)
+Employee-to-project mappings with roles (Frontend Developer, Tech Lead, etc.) and hours
+
+## Endpoints Created
+- POST   /api/demo/setup      — Create demo schema with sample data
+- GET    /api/demo/schema     — Get demo schema structure
+- POST   /api/demo/query      — Execute SQL against demo (10/5min rate limit)
+- POST   /api/demo/generate   — AI generate + execute against demo (5/5min rate limit)
+- DELETE /api/demo/reset      — Drop and recreate demo schema
+
+## Schema Isolation Mechanism
+- Each user gets schema named: demo_user_{user_id}
+- Before query execution: SET search_path TO "demo_user_{id}"
+- PostgreSQL enforces schema boundaries
+- Users cannot reference tables outside their schema
+- Fresh data on each setup/reset call
+
+## Testing Performed
+1. Created demo schema for user 1 → 4 tables, 37 rows
+2. Generated AI query: "Show me top 3 highest paid employees with department names"
+3. Gemini generated correct JOIN + ORDER BY + LIMIT SQL
+4. Executed in demo schema → returned Jack Davis, Eva Martinez, Bob Smith (all Engineering)
+5. Confirmed schema isolation (no access to metadata tables)
