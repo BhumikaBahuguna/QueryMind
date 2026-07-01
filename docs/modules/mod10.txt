@@ -1,0 +1,65 @@
+# Module 10 — Frontend Components
+# Phase: 10
+# Status: Complete
+
+## What This Module Does
+Implements the entire Next.js frontend application with a custom, premium dark theme design system built using Tailwind CSS v4. Replaces the need for external component libraries by building all UI primitives and layout components from scratch, ensuring a cohesive look and feel while adhering to strict security and design requirements.
+
+## Files Created
+
+### New Files:
+- frontend/app/providers.tsx — Context provider wrapper for Auth and Toast
+- frontend/app/page.tsx — Premium landing page
+- frontend/app/login/page.tsx — Login page
+- frontend/app/register/page.tsx — Registration page
+- frontend/app/dashboard/page.tsx — Main application dashboard
+- frontend/components/chat/ChatInput.tsx — Chat input with rate limiting
+- frontend/components/chat/ChatMessage.tsx — Chat message bubble layout
+- frontend/components/chat/QueryCard.tsx — SQL Monaco editor display
+- frontend/components/chat/RiskModal.tsx — Confirmation modal for dangerous queries
+- frontend/components/database/ConnectionManager.tsx — DB connection UI
+- frontend/components/database/SchemaBrowser.tsx — Schema tree view UI
+- frontend/components/history/QueryHistory.tsx — Query history list
+- frontend/components/layout/MobileNav.tsx — Bottom mobile navigation
+- frontend/components/layout/Navbar.tsx — Top navigation bar
+- frontend/components/layout/Sidebar.tsx — Desktop sidebar navigation
+- frontend/components/results/ResultsTable.tsx — Query results data table
+- frontend/components/ui/Badge.tsx — Status badges
+- frontend/components/ui/Button.tsx — Button primitives
+- frontend/components/ui/Modal.tsx — Accessible modal dialog
+- frontend/components/ui/Skeleton.tsx — Loading skeletons
+- frontend/components/ui/Toast.tsx — Toast notification context & UI
+- frontend/components/ui/Tooltip.tsx — Hover tooltips
+- frontend/lib/api.ts — Typed Axios API client
+- frontend/lib/auth-context.tsx — Authentication context and hook
+- docs/modules/mod10.txt — This documentation file
+
+### Files Modified:
+- frontend/app/globals.css — Complete CSS variable and Tailwind theme configuration
+- frontend/app/layout.tsx — Root layout using Providers and Geist fonts
+- README.md — Updated build progress (Phase 10 complete)
+
+## Architecture
+
+### Design System
+- Dark mode primary using specific color tokens (Background: `#0a0a0f`, Surface: `#111118`)
+- Accent color: Electric Teal (`#00d4aa`)
+- Font: Geist Sans & Geist Mono
+- Custom keyframe animations (fade-in, slide-up, pulse-critical)
+
+### Data Flow
+- AuthContext manages JWT storage (localStorage) and auth state across the app.
+- `lib/api.ts` implements an Axios interceptor to automatically attach the JWT and handle 401 redirects.
+- Dashboard orchestrates state between schema browser, chat interface, and results drawer.
+
+### Key Components
+- **QueryCard**: Embeds Monaco Editor (`@monaco-editor/react`) for read-only SQL rendering with a custom `querymind-dark` theme.
+- **RiskModal**: Provides a friction point for `DANGEROUS` queries, requiring the user to type `CONFIRM` to execute.
+- **ResultsTable**: Supports CSV/JSON downloads and handles large result sets via client-side pagination.
+
+## Tools & Libraries Used
+- **Next.js 16.2.9** (App Router)
+- **Tailwind CSS v4**
+- **Lucide-React** (Icons)
+- **Monaco Editor**
+- **Axios** (API Client)
