@@ -46,7 +46,7 @@ QueryMind enables any user — technical or non-technical — to interact with r
 | 7 | Rate Limiting & Security Hardening | ✅ Complete |
 | 8 | Schema-Per-User Isolation | ✅ Complete |
 | 9 | Docker Compose & Local Deployment | ✅ Complete |
-| 10 | Frontend Components | ⬜ Pending |
+| 10 | Frontend Components | ✅ Complete |
 | 11 | Tests | ⬜ Pending |
 | 12 | Deployment (Railway + Vercel) | ⬜ Pending |
 
