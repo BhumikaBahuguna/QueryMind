@@ -47,7 +47,7 @@ QueryMind enables any user — technical or non-technical — to interact with r
 | 8 | Schema-Per-User Isolation | ✅ Complete |
 | 9 | Docker Compose & Local Deployment | ✅ Complete |
 | 10 | Frontend Components | ✅ Complete |
-| 11 | Tests | ⬜ Pending |
+| 11 | Tests | ✅ Complete |
 | 12 | Deployment (Railway + Vercel) | ⬜ Pending |
 
 ---

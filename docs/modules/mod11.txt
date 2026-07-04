@@ -1,0 +1,47 @@
+# Module 11: Tests
+
+This module establishes the comprehensive testing infrastructure for both the backend and frontend of QueryMind, ensuring robustness and preventing regressions.
+
+## Backend Tests (pytest)
+
+The backend test suite is built with `pytest` and `httpx` (for async testing). It features a completely isolated, offline test environment.
+
+### Key Infrastructure (`tests/conftest.py`)
+- **`MockDBConnection`**: Simulates `asyncpg` connection pool behavior.
+- **`MockRecord`**: Simulates `asyncpg.Record` object with dictionary and attribute access.
+- **Dependency Overrides**: Replaces the FastAPI `get_db` dependency with the mocked connection.
+- **Environment Isolation**: Hardcodes test secrets and URLs *before* app initialization to prevent accidental production interference.
+
+### Test Suites
+- **Auth (`test_auth.py`)**: Covers JWT decoding, hashing validation, register, and login endpoints.
+- **Connections (`test_connections.py`)**: Tests CRUD operations and schema-per-user multi-tenant isolation.
+- **Encryption (`test_encryption.py`)**: Tests AES-256 Fernet round-trip, IV randomness, and key validation.
+- **Rate Limits (`test_rate_limit.py`)**: Verifies slowapi configuration string ("5/5minutes").
+- **Query & Validation (`test_query.py`, `test_validation.py`)**: Tests `sqlglot` parsing, statement type detection, risk assessment logic, and the core AI generation flow (using a mocked AI service).
+
+**Running Backend Tests:**
+```powershell
+cd backend
+.\venv\Scripts\python -m pytest tests/ -v
+```
+
+## Frontend Tests (Jest + React Testing Library)
+
+The frontend test suite uses Jest with the `jsdom` environment.
+
+### Key Infrastructure
+- **`jest.config.ts`**: Configured with `next/jest` for built-in Next.js support.
+- **`jest.setup.ts`**:
+  - Global `Monaco Editor` mock: Replaces the real editor with a simple `<pre>` tag to prevent web worker crashes in Node.js/jsdom.
+  - Global `next/dynamic` mock: Forces synchronous resolution of lazy-loaded components.
+  - Global `next/navigation` mock: Shims routing functions.
+
+### Test Suites
+- **UI Components (`Button.test.tsx`, `Badge.test.tsx`)**: Tests rendering, props (sizes, variants, icons), and click handling.
+- **Chat Components (`ChatInput.test.tsx`, `QueryCard.test.tsx`)**: Tests complex logic such as character counting, rate limit countdown timers, alternative query tab switching, and conditional rendering based on risk levels.
+
+**Running Frontend Tests:**
+```powershell
+cd frontend
+npm run test
+```
