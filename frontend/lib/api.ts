@@ -199,6 +199,14 @@ export const queryApi = {
     });
     return data;
   },
+
+  chartInsight: async (sql: string, columns: string[], rowCount: number) => {
+    const { data } = await api.post<{ title: string; insight: string }>(
+      "/api/query/chart-insight",
+      { sql, columns, row_count: rowCount }
+    );
+    return data;
+  },
 };
 
 /* ─── Demo API ────────────────────────────────────────────────────────────── */

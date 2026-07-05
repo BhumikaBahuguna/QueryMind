@@ -10,10 +10,13 @@ import {
   Clock,
   Rows3,
   Search,
+  BarChart3,
 } from "lucide-react";
 import Badge from "@/components/ui/Badge";
 import Tooltip from "@/components/ui/Tooltip";
 import { useToast } from "@/components/ui/Toast";
+import ChartView from "@/components/results/ChartView";
+import ChartInsight from "@/components/results/ChartInsight";
 
 /* ─── Types ───────────────────────────────────────────────────────────────── */
 
@@ -23,6 +26,7 @@ interface ResultsTableProps {
   rowCount: number;
   execTimeMs: number;
   riskLevel?: string;
+  sql?: string;
 }
 
 /* ─── Constants ───────────────────────────────────────────────────────────── */
@@ -37,10 +41,43 @@ export default function ResultsTable({
   rowCount,
   execTimeMs,
   riskLevel,
+  sql,
 }: ResultsTableProps) {
   const [page, setPage] = useState(0);
   const [search, setSearch] = useState("");
+  const [showChart, setShowChart] = useState(false);
+  const [chartTitle, setChartTitle] = useState<string | undefined>();
+  const [chartInsight, setChartInsight] = useState<string | undefined>();
+  const [insightLoading, setInsightLoading] = useState(false);
   const { success } = useToast();
+
+  /* ─── Chartable detection ──────────────────────────────────────── */
+
+  const isChartable = useMemo(() => {
+    if (columns.length < 2 || rows.length < 2) return false;
+    // Must have at least one numeric column
+    const hasNumeric = columns.some((col) =>
+      rows.every((r) => r[col] !== null && !isNaN(Number(r[col])))
+    );
+    return hasNumeric;
+  }, [columns, rows]);
+
+  const handleVisualize = useCallback(() => {
+    setShowChart(true);
+    setInsightLoading(true);
+    setChartTitle(undefined);
+    setChartInsight(undefined);
+  }, []);
+
+  const handleInsightLoaded = useCallback((title: string, insight: string) => {
+    setChartTitle(title);
+    setChartInsight(insight);
+    setInsightLoading(false);
+  }, []);
+
+  const handleCloseChart = useCallback(() => {
+    setShowChart(false);
+  }, []);
 
   /* ─── Filter rows by search ────────────────────────────────────────── */
 
@@ -199,6 +236,28 @@ export default function ResultsTable({
               <FileJson size={15} />
             </button>
           </Tooltip>
+
+          {/* Visualize */}
+          {isChartable && sql && (
+            <Tooltip content="Visualize as chart">
+              <button
+                onClick={handleVisualize}
+                className={[
+                  "p-1.5 rounded-[var(--radius-sm)]",
+                  showChart
+                    ? "text-[var(--accent-primary)] bg-[var(--accent-primary-muted)]"
+                    : "text-[var(--text-muted)]",
+                  "hover:text-[var(--accent-primary)]",
+                  "hover:bg-[var(--accent-primary-muted)]",
+                  "transition-colors duration-[var(--transition-fast)]",
+                  "cursor-pointer",
+                ].join(" ")}
+                aria-label="Visualize as chart"
+              >
+                <BarChart3 size={15} />
+              </button>
+            </Tooltip>
+          )}
         </div>
       </div>
 
@@ -308,6 +367,37 @@ export default function ResultsTable({
           </div>
         </div>
       )}
+
+      {/* ─── Chart Panel (slide-in below table) ──────────────────── */}
+      <div
+        className="overflow-hidden transition-all ease-out"
+        style={{
+          maxHeight: showChart ? "700px" : "0px",
+          transitionDuration: "400ms",
+        }}
+      >
+        <div className="p-4 border-t border-[var(--border-subtle)]">
+          {showChart && sql && (
+            <>
+              <ChartInsight
+                sql={sql}
+                columns={columns}
+                rowCount={rowCount}
+                onLoaded={handleInsightLoaded}
+              />
+              <ChartView
+                columns={columns}
+                rows={rows}
+                sql={sql}
+                title={chartTitle}
+                insight={chartInsight}
+                titleLoading={insightLoading}
+                onClose={handleCloseChart}
+              />
+            </>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
