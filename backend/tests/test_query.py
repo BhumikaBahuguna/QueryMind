@@ -179,3 +179,51 @@ class TestConnectionNotFound:
         }, headers=auth_headers)
 
         assert response.status_code == 404
+
+
+class TestChartInsight:
+    """Tests for POST /api/query/chart-insight."""
+
+    @pytest.mark.asyncio
+    async def test_chart_insight_endpoint(self, client, mock_db, auth_headers, test_user):
+        """Chart insight endpoint returns title and insight from mocked AI."""
+        mock_db.fetchrow = AsyncMock(return_value=make_record(
+            id=test_user["id"], email=test_user["email"],
+            name=test_user["name"], role=test_user["role"],
+        ))
+
+        mock_ai_response = '{"title": "Employee Distribution by Department", "insight": "Engineering has the most employees at 45%."}'
+
+        with patch("routers.chart.call_llm", new_callable=AsyncMock, return_value=mock_ai_response):
+            response = await client.post("/api/query/chart-insight", json={
+                "sql": "SELECT department, COUNT(*) FROM employees GROUP BY department",
+                "columns": ["department", "count"],
+                "row_count": 5,
+            }, headers=auth_headers)
+
+        assert response.status_code == 200
+        data = response.json()
+        assert "title" in data
+        assert "insight" in data
+        assert isinstance(data["title"], str)
+        assert len(data["title"]) > 0
+
+    @pytest.mark.asyncio
+    async def test_chart_insight_fallback_on_ai_failure(self, client, mock_db, auth_headers, test_user):
+        """Chart insight endpoint falls back gracefully when AI call fails."""
+        mock_db.fetchrow = AsyncMock(return_value=make_record(
+            id=test_user["id"], email=test_user["email"],
+            name=test_user["name"], role=test_user["role"],
+        ))
+
+        with patch("routers.chart.call_llm", new_callable=AsyncMock, side_effect=RuntimeError("API down")):
+            response = await client.post("/api/query/chart-insight", json={
+                "sql": "SELECT name, salary FROM employees",
+                "columns": ["name", "salary"],
+                "row_count": 10,
+            }, headers=auth_headers)
+
+        assert response.status_code == 200
+        data = response.json()
+        assert data["title"] == "employees"
+        assert "10 rows returned" in data["insight"]
