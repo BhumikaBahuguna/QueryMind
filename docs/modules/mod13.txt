@@ -1,0 +1,85 @@
+# Module 13: SQL-to-Chart Visualization
+
+This module adds interactive chart visualization for SELECT query results
+using Recharts, with AI-generated chart titles and insights.
+
+## Feature Overview
+
+After a SELECT query executes and ResultsTable shows data, a "Visualize"
+button appears in the results panel header (alongside CSV/JSON export).
+Clicking it slides in a professional-quality chart below the results table.
+
+## Chartability Rules
+
+The Visualize button only appears when ALL of these conditions are met:
+- Minimum 2 columns required
+- Minimum 2 rows required
+- At least one numeric column required (every row's value must be numeric)
+- Query is a SELECT (never shown for INSERT/UPDATE/DELETE)
+
+## Chart Types
+
+| Type     | When Available                                      |
+|----------|-----------------------------------------------------|
+| Bar      | Always (1+ numeric column)                          |
+| Line     | X-axis is sequential (dates, months, years, numbers)|
+| Area     | Same as Line                                        |
+| Donut    | 1 categorical + 1 numeric + ≤8 rows                |
+| Composed | 2+ numeric columns (first=Bar, rest=Line overlay)   |
+
+## Data Analysis (Client-Side)
+
+analyzeDataForChart() runs in the browser — no API call needed:
+- Numeric detection: every single row's value must be numeric for a column
+  to be classified as numeric. One non-numeric value makes it categorical.
+- Chart type auto-selected based on data shape.
+- User can manually switch between available types via tab switcher.
+
+## AI Chart Insight (Non-Blocking)
+
+POST /api/query/chart-insight
+- Auth: JWT required
+- Rate limit: 5/5minutes (same as /generate)
+- Body: { sql, columns, row_count }
+- Response: { title, insight }
+- Chart renders immediately with skeleton loading state
+- AI title/insight updates when response arrives
+- Falls back silently on any error:
+  - title: first table name from SQL FROM clause
+  - insight: "{row_count} rows returned"
+
+## Chart Styling
+
+All charts follow the QueryMind dark theme:
+- Color palette: Electric teal, Deep purple, Amber, Red, Blue, Emerald
+- Container: #1a1a24 background, #2a2a3a borders, 12px border-radius
+- Custom tooltip (not Recharts default) with dark background
+- Y-axis auto-formatting: 1000→1K, 1000000→1M
+- Geist Mono font for axis labels and tooltip values
+
+## PNG Export
+
+"Download PNG" button captures the chart container using html2canvas
+with 2x scale, #1a1a24 background. Errors shown as toast notifications.
+
+## Files Created
+
+- frontend/components/results/ChartView.tsx — Main chart component
+- frontend/components/results/ChartInsight.tsx — AI insight fetcher
+- backend/routers/chart.py — Chart insight endpoint
+
+## Files Modified
+
+- frontend/components/results/ResultsTable.tsx — Visualize button + panel
+- frontend/lib/api.ts — chartInsight() method
+- backend/main.py — chart router registration
+- backend/services/ai_service.py — call_llm() helper
+
+## Phase 13b: Grok (xAI) as Fourth LLM Provider
+
+Added Grok-3-mini as a fourth LLM provider option:
+- Set LLM_PROVIDER=grok and XAI_API_KEY in environment to use
+- Uses OpenAI-compatible API (base_url='https://api.x.ai/v1')
+- No new SDK required — reuses the existing openai package
+- Added _generate_with_grok() and grok branch in call_llm()
+- Added 'grok' to _PROVIDERS dispatch dict

@@ -79,6 +79,25 @@ Returns the current authenticated user's profile.
 ### Query Endpoints
 *(Phase 6)*
 
+#### `POST /api/query/chart-insight`
+Generates a concise AI-powered title and insight for query results.
+- **Auth Required:** Yes (Bearer token)
+- **Request Body:**
+  ```json
+  {
+    "sql": "SELECT department, COUNT(*) FROM employees GROUP BY department",
+    "columns": ["department", "count"],
+    "row_count": 5
+  }
+  ```
+- **Response (200 OK):**
+  ```json
+  {
+    "title": "Employee Count by Department",
+    "insight": "Engineering represents 45% of total employees."
+  }
+  ```
+
 ### History Endpoints
 *(Phase 6)*
 

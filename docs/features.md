@@ -33,8 +33,9 @@
 - [ ] Chat input with rate-limit countdown timer
 - [ ] SQL display via Monaco Editor with syntax highlighting
 - [ ] Risk modal for HIGH/CRITICAL operations with typed CONFIRM
-- [ ] Paginated results table with CSV/JSON export
-- [ ] Query history with re-run capability
+- [x] Paginated results table with CSV/JSON export
+- [x] Query history with re-run capability
+- [x] SQL-to-Chart Visualization (Bar, Line, Area, Donut, Composed)
 
 ## Deployment
 

@@ -13,7 +13,8 @@ Every library used in QueryMind is listed here with the specific reason it was c
 | axios | - | HTTP client for backend API calls with interceptors for JWT token management |
 | next-auth | - | Authentication framework (reserved for future Google OAuth integration) |
 | lucide-react | - | Modern icon library — lightweight, tree-shakeable SVG icons |
-| recharts | - | React charting library (reserved for future AI-generated charts feature) |
+| recharts | - | Interactive SQL-to-chart visualization (Bar, Line, Area, Donut, Composed) |
+| html2canvas | - | Client-side PNG export for generated charts |
 
 ## Backend
 
@@ -34,8 +35,8 @@ Every library used in QueryMind is listed here with the specific reason it was c
 | python-multipart | - | Required by FastAPI for form data parsing (OAuth2PasswordRequestForm) |
 | aiofiles | - | Async file operations |
 | httpx | - | Async HTTP client for Ollama API calls |
-| google-generativeai | - | Official Google Gemini API client |
-| openai | - | Official OpenAI API client (GPT-4o-mini fallback) |
+| google-genai | - | Official Google Gemini API client |
+| openai | - | Official OpenAI API client (used for GPT-4o-mini and Grok-3-mini via base_url) |
 
 ## Infrastructure
 

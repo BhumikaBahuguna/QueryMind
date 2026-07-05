@@ -92,3 +92,8 @@ The system prompt enforces:
 - LLM NEVER sees actual data rows
 - API keys stored in .env (gitignored), never in source code
 - Risk level classification helps prevent accidental destructive operations
+
+## Phase 13b Addition: Grok (xAI) Provider
+In Phase 13b, Grok (xAI) was added as a fourth LLM provider.
+Set `LLM_PROVIDER=grok` and `XAI_API_KEY` in the environment to use it.
+Uses the OpenAI-compatible API — no new SDK was required.

@@ -21,6 +21,7 @@ QueryMind enables any user — technical or non-technical — to interact with r
 | LLM (Cloud) | Gemini 1.5 Flash | Primary LLM — free tier, 1M token context |
 | LLM (Local) | Ollama + Llama3 | Local free LLM — zero API cost |
 | LLM (Fallback) | OpenAI GPT-4o-mini | Fallback cloud LLM |
+| LLM (Fast Cloud) | Grok-3-mini (xAI) | Fast OpenAI-compatible alternative |
 | Embeddings | text-embedding-004 | Schema table embeddings for RAG |
 | Vector Store | pgvector | Schema embeddings in PostgreSQL |
 | Auth | JWT + bcrypt | Email/password authentication |
@@ -49,6 +50,8 @@ QueryMind enables any user — technical or non-technical — to interact with r
 | 10 | Frontend Components | ✅ Complete |
 | 11 | Tests | ✅ Complete |
 | 12 | Deployment (Railway + Vercel) | ⬜ Pending |
+| 13 | SQL-to-Chart Visualization | ✅ Complete |
+| 13b | Grok LLM Provider | ✅ Complete |
 
 ---
 
@@ -77,7 +80,7 @@ copy .env.example .env
 
 ---
 
-## Security Features
+## Features & Security
 
 - ✅ Rate limiting: 5 queries per 5 minutes per authenticated user
 - ✅ API keys stored server-side only — never exposed to browser
@@ -86,6 +89,8 @@ copy .env.example .env
 - ✅ PostgreSQL schema-per-user isolation for multi-tenant safety
 - ✅ Role-based access: VIEWER / EDITOR / ADMIN
 - ✅ Full local deployment via Docker Compose + Ollama
+- ✅ SQL-to-Chart Visualization (Bar, Line, Area, Donut, Composed)
+- ✅ Multiple LLM providers: Gemini, Ollama, OpenAI, Grok
 
 ---
 
