@@ -1,10 +1,11 @@
 """
 QueryMind — AI Service Layer
 
-Unified interface for LLM-powered SQL generation. Supports three providers:
+Unified interface for LLM-powered SQL generation. Supports four providers:
     1. Gemini 1.5 Flash (primary, free tier)
     2. Ollama + Llama3 (local, zero API cost)
     3. OpenAI GPT-4o-mini (fallback)
+    4. Grok-3-mini (xAI, fast, OpenAI-compatible API)
 
 The active provider is selected via the LLM_PROVIDER environment variable.
 All providers receive the same prompt format and return the same response structure.
@@ -254,6 +255,41 @@ async def _generate_with_openai(question: str, schema_tables: list[dict], dialec
     return _parse_llm_response(response.choices[0].message.content or "")
 
 
+# ─── Provider: Grok (xAI) ────────────────────────────────────────────────────
+
+
+async def _generate_with_grok(question: str, schema_tables: list[dict], dialect: str) -> dict:
+    """Generate SQL using Grok-3-mini from xAI.
+    
+    Uses the OpenAI-compatible API — no new SDK required.
+    Free tier available at console.x.ai.
+    """
+    from openai import AsyncOpenAI
+    
+    api_key = os.getenv("XAI_API_KEY")
+    if not api_key:
+        raise RuntimeError("XAI_API_KEY is not set in environment variables.")
+    
+    client = AsyncOpenAI(
+        api_key=api_key,
+        base_url="https://api.x.ai/v1",
+    )
+    
+    user_prompt = _build_user_prompt(question, schema_tables, dialect)
+    
+    response = await client.chat.completions.create(
+        model="grok-3-mini",
+        messages=[
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": user_prompt},
+        ],
+        temperature=0.1,
+        max_tokens=2048,
+    )
+    
+    return _parse_llm_response(response.choices[0].message.content or "")
+
+
 # ─── Unified Interface ───────────────────────────────────────────────────────
 
 
@@ -262,6 +298,7 @@ _PROVIDERS = {
     "gemini": _generate_with_gemini,
     "ollama": _generate_with_ollama,
     "openai": _generate_with_openai,
+    "grok": _generate_with_grok,
 }
 
 
@@ -380,3 +417,118 @@ Provide your explanation as a clear, readable paragraph."""
     
     else:
         raise ValueError(f"Unsupported provider: {selected_provider}")
+
+
+# ─── Generic LLM Call (for non-SQL tasks like chart insights) ────────────────
+
+
+async def call_llm(prompt: str, system_prompt: str = "", provider: str | None = None) -> str:
+    """Send a simple text prompt to the active LLM provider and return raw text.
+
+    Unlike generate_sql(), this function does NOT parse JSON or build schema
+    context. It sends the prompt as-is and returns the raw text response.
+    Used for lightweight tasks like chart title/insight generation.
+
+    Args:
+        prompt: The user prompt to send to the LLM.
+        system_prompt: Optional system instruction.
+        provider: Override the default LLM provider. If None, uses LLM_PROVIDER env var.
+
+    Returns:
+        Raw text response from the LLM.
+
+    Raises:
+        ValueError: If the specified provider is not supported.
+        RuntimeError: If the API key is missing or the provider is unreachable.
+    """
+    selected_provider = provider or os.getenv("LLM_PROVIDER", "gemini")
+
+    if selected_provider == "gemini":
+        from google import genai
+        from google.genai import types
+
+        api_key = os.getenv("GEMINI_API_KEY")
+        if not api_key:
+            raise RuntimeError("GEMINI_API_KEY is not set in environment variables.")
+
+        client = genai.Client(api_key=api_key)
+        response = client.models.generate_content(
+            model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash-lite"),
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                system_instruction=system_prompt if system_prompt else None,
+                temperature=0.2,
+                max_output_tokens=256,
+            ),
+        )
+        return response.text
+
+    elif selected_provider == "ollama":
+        import httpx
+
+        ollama_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+        full_prompt = f"{system_prompt}\n\n{prompt}" if system_prompt else prompt
+
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            response = await client.post(
+                f"{ollama_url}/api/generate",
+                json={
+                    "model": os.getenv("OLLAMA_MODEL", "llama3"),
+                    "prompt": full_prompt,
+                    "stream": False,
+                    "options": {"temperature": 0.2, "num_predict": 256},
+                },
+            )
+            response.raise_for_status()
+            return response.json().get("response", "")
+
+    elif selected_provider == "openai":
+        from openai import AsyncOpenAI
+
+        api_key = os.getenv("OPENAI_API_KEY")
+        if not api_key:
+            raise RuntimeError("OPENAI_API_KEY is not set in environment variables.")
+
+        client = AsyncOpenAI(api_key=api_key)
+        messages = []
+        if system_prompt:
+            messages.append({"role": "system", "content": system_prompt})
+        messages.append({"role": "user", "content": prompt})
+
+        response = await client.chat.completions.create(
+            model=os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
+            messages=messages,
+            temperature=0.2,
+            max_tokens=256,
+        )
+        return response.choices[0].message.content or ""
+
+    elif selected_provider == "grok":
+        from openai import AsyncOpenAI
+
+        api_key = os.getenv("XAI_API_KEY")
+        if not api_key:
+            raise RuntimeError("XAI_API_KEY is not set in environment variables.")
+
+        client = AsyncOpenAI(
+            api_key=api_key,
+            base_url="https://api.x.ai/v1",
+        )
+        messages = []
+        if system_prompt:
+            messages.append({"role": "system", "content": system_prompt})
+        messages.append({"role": "user", "content": prompt})
+
+        response = await client.chat.completions.create(
+            model="grok-3-mini",
+            messages=messages,
+            temperature=0.2,
+            max_tokens=256,
+        )
+        return response.choices[0].message.content or ""
+
+    else:
+        raise ValueError(
+            f"Unsupported LLM provider for call_llm: '{selected_provider}'. "
+            f"Supported: gemini, ollama, openai, grok"
+        )
