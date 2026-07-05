@@ -16,7 +16,7 @@ from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from dotenv import load_dotenv
 
-from routers import auth, connections, query, history, demo
+from routers import auth, connections, query, history, demo, chart
 from utils.database import close_pool
 from utils.rate_limiter import limiter
 
@@ -96,6 +96,7 @@ app.include_router(connections.router, prefix="/api/connections", tags=["Connect
 app.include_router(query.router, prefix="/api/query", tags=["Query"])
 app.include_router(history.router, prefix="/api/history", tags=["History"])
 app.include_router(demo.router, prefix="/api/demo", tags=["Demo Database"])
+app.include_router(chart.router, prefix="/api/query", tags=["Chart"])
 
 
 # ─── Lifecycle Events ────────────────────────────────────────────────────────
