@@ -91,6 +91,7 @@ export default function DashboardPage() {
   // Results (slide-over drawer)
   const [activeResult, setActiveResult] = useState<QueryResult | null>(null);
   const [activeRiskLevel, setActiveRiskLevel] = useState<string>("");
+  const [activeSql, setActiveSql] = useState<string>("");
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   // Risk modal
@@ -249,6 +250,7 @@ export default function DashboardPage() {
         if (response.executed && response.result) {
           setActiveResult(response.result);
           setActiveRiskLevel(response.risk_level);
+          setActiveSql(response.sql);
           setDrawerOpen(true);
         }
 
@@ -299,6 +301,7 @@ export default function DashboardPage() {
 
         setActiveResult(result);
         setActiveRiskLevel("safe");
+        setActiveSql(sql);
         setDrawerOpen(true);
         success(`Query executed — ${result.row_count} rows · ${result.exec_time_ms}ms`);
         setRiskModal({ open: false, sql: "", riskLevel: "" });
@@ -573,6 +576,7 @@ export default function DashboardPage() {
                 rowCount={activeResult.row_count}
                 execTimeMs={activeResult.exec_time_ms}
                 riskLevel={activeRiskLevel}
+                sql={activeSql}
               />
             </div>
           </aside>

@@ -54,12 +54,23 @@ export default function ResultsTable({
   /* ─── Chartable detection ──────────────────────────────────────── */
 
   const isChartable = useMemo(() => {
-    if (columns.length < 2 || rows.length < 2) return false;
-    // Must have at least one numeric column
-    const hasNumeric = columns.some((col) =>
-      rows.every((r) => r[col] !== null && !isNaN(Number(r[col])))
+    if (!columns || columns.length < 2) return false;
+    if (!rows || rows.length < 2) return false;
+
+    const numericColumns = columns.filter((col) =>
+      rows.every((row) => {
+        const val = row[col];
+        if (val === null || val === undefined || val === "") return false;
+        return !isNaN(Number(val));
+      })
     );
-    return hasNumeric;
+
+    const categoricalColumns = columns.filter(
+      (col) => !numericColumns.includes(col)
+    );
+
+    // Need at least 1 categorical + 1 numeric to chart
+    return numericColumns.length >= 1 && categoricalColumns.length >= 1;
   }, [columns, rows]);
 
   const handleVisualize = useCallback(() => {

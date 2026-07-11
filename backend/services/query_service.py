@@ -17,6 +17,7 @@ SECURITY PROPERTIES:
 import time
 import hashlib
 import json
+import decimal
 from urllib.parse import urlparse
 
 import asyncpg
@@ -279,9 +280,14 @@ def _serialize_value(value):
         return None
     if isinstance(value, (int, float, str, bool)):
         return value
+    if isinstance(value, decimal.Decimal):
+        # Preserve as int if there's no fractional part, else float
+        if value == int(value):
+            return int(value)
+        return float(value)
     if isinstance(value, bytes):
         return value.hex()
-    # datetime, date, time, Decimal, etc.
+    # datetime, date, time, etc.
     return str(value)
 
 
