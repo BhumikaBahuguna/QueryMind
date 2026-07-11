@@ -61,8 +61,14 @@ function TableNode({
 }) {
   const [expanded, setExpanded] = useState(false);
 
-  const pkCount = table.columns.filter((c) => c.is_pk).length;
-  const fkCount = table.columns.filter((c) => c.is_fk).length;
+  const columns = Array.isArray(table.columns)
+    ? table.columns
+    : typeof table.columns === "string"
+      ? JSON.parse(table.columns)
+      : [];
+
+  const pkCount = columns.filter((c: Column) => c.is_pk).length;
+  const fkCount = columns.filter((c: Column) => c.is_fk).length;
 
   return (
     <div>
@@ -138,7 +144,7 @@ function TableNode({
               </span>
             </Tooltip>
           )}
-          <span>{table.columns.length} cols</span>
+          <span>{columns.length} cols</span>
         </span>
       </button>
 
@@ -151,7 +157,7 @@ function TableNode({
         ].join(" ")}
       >
         <div className="border-l-2 border-[var(--border-subtle)] ml-[22px] py-1">
-          {table.columns.map((col) => {
+          {columns.map((col: Column) => {
             const TypeIcon = getTypeIcon(col.type);
 
             return (
