@@ -112,7 +112,9 @@ async def generate_query(
     schema_tables = [
         {
             "table_name": row["table_name"],
-            "columns": row["column_data"],
+            "columns": json.loads(row["column_data"])
+            if isinstance(row["column_data"], str)
+            else row["column_data"],
         }
         for row in schema_rows
     ]
@@ -300,7 +302,9 @@ async def full_pipeline(
     schema_tables = [
         {
             "table_name": row["table_name"],
-            "columns": row["column_data"],
+            "columns": json.loads(row["column_data"])
+            if isinstance(row["column_data"], str)
+            else row["column_data"],
         }
         for row in schema_rows
     ]

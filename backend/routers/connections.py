@@ -13,6 +13,8 @@ All endpoints require authentication (Bearer token).
 Connection strings are encrypted with AES-256 before storage.
 """
 
+import json
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 
@@ -208,7 +210,9 @@ async def get_schema(
         "tables": [
             {
                 "table_name": row["table_name"],
-                "columns": row["column_data"],
+                "columns": json.loads(row["column_data"])
+                if isinstance(row["column_data"], str)
+                else row["column_data"],
             }
             for row in rows
         ],
@@ -279,9 +283,23 @@ async def delete_connection(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Connection not found",
         )
-    
+
+    # Step 1: delete history rows for this connection
     await db.execute(
-        "DELETE FROM user_connections WHERE id = $1", connection_id
+        "DELETE FROM query_history WHERE connection_id = $1 AND user_id = $2",
+        connection_id,
+        user["id"],
     )
-    
+    # Step 2: delete schema cache for this connection
+    await db.execute(
+        "DELETE FROM schema_cache WHERE connection_id = $1",
+        connection_id,
+    )
+    # Step 3: now safe to delete the connection itself
+    await db.execute(
+        "DELETE FROM user_connections WHERE id = $1 AND user_id = $2",
+        connection_id,
+        user["id"],
+    )
+
     return {"message": "Connection deleted successfully"}
