@@ -236,8 +236,16 @@ export default function ConnectionManager({
 
               return (
                 <li key={conn.id}>
-                  <button
+                  <div
+                    role="button"
+                    tabIndex={0}
                     onClick={() => onSelect(conn)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        onSelect(conn);
+                      }
+                    }}
                     className={[
                       "w-full flex items-center gap-3",
                       "px-3 py-2.5",
@@ -297,7 +305,7 @@ export default function ConnectionManager({
                         )}
                       </button>
                     </Tooltip>
-                  </button>
+                  </div>
                 </li>
               );
             })}
