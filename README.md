@@ -36,27 +36,6 @@ QueryMind enables any user — technical or non-technical — to interact with r
 ## Build Progress
 
 | Phase | Module | Status |
-|-------|--------|--------|
-| 0 | Project Initialization | ✅ Complete |
-| 1 | Frontend Initialization | ✅ Complete |
-| 2 | Database Setup (PostgreSQL + pgvector) | ✅ Complete |
-| 3 | Authentication (JWT + bcrypt) | ✅ Complete |
-| 4 | Database Connection Management | ✅ Complete |
-| 5 | AI Service Layer | ✅ Complete |
-| 6 | Core Query Flow | ✅ Complete |
-| 7 | Rate Limiting & Security Hardening | ✅ Complete |
-| 8 | Schema-Per-User Isolation | ✅ Complete |
-| 9 | Docker Compose & Local Deployment | ✅ Complete |
-| 10 | Frontend Components | ✅ Complete |
-| 11 | Tests | ✅ Complete |
-| 12 | Deployment (Railway + Vercel) | ⬜ Pending |
-| 13 | SQL-to-Chart Visualization | ✅ Complete |
-| 13b | Grok LLM Provider | ✅ Complete |
-
----
-
-## Prerequisites
-
 - **Node.js** v20+ — [nodejs.org](https://nodejs.org)
 - **Python** 3.11+ — [python.org](https://python.org)
 - **Git** — [git-scm.com](https://git-scm.com)
