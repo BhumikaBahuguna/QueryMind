@@ -21,8 +21,11 @@ SECURITY PROPERTY:
 """
 
 import os
+import re
 
 import asyncpg
+import sqlglot
+from sqlglot import exp
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -246,6 +249,49 @@ async def get_demo_schema_tables(user_id: int) -> list[dict]:
         await conn.close()
 
 
+def _validate_demo_isolation(sql: str, user_schema: str) -> None:
+    """Prevent demo queries from accessing other schemas (e.g., public metadata or other users)."""
+    if re.search(r"\b(?:SET|RESET)\s+(?:LOCAL\s+)?search_path\b", sql, re.IGNORECASE):
+        raise ValueError("Changing search_path is not allowed in demo mode.")
+
+    try:
+        statements = [s for s in sqlglot.parse(sql, dialect="postgres") if s is not None]
+    except sqlglot.errors.ParseError as e:
+        raise ValueError(f"Invalid SQL: {e}")
+
+    if len(statements) != 1:
+        raise ValueError("Only a single SQL statement is allowed per demo query.")
+
+    stmt = statements[0]
+    if isinstance(stmt, (exp.Create, exp.Drop, exp.Alter)):
+        kind = str(stmt.args.get("kind") or "").upper()
+        if kind in ("SCHEMA", "DATABASE"):
+            raise ValueError(f"{kind} operations are not allowed in demo mode.")
+
+    uses_info_schema = False
+    for table in stmt.find_all(exp.Table):
+        schema_name = (table.db or "").lower()
+        table_name = (table.name or "").lower()
+
+        if table_name.startswith("pg_") or schema_name == "pg_catalog":
+            raise ValueError("Access to system catalogs is not allowed in demo mode.")
+
+        if schema_name == "information_schema":
+            uses_info_schema = True
+        elif schema_name and schema_name != user_schema.lower():
+            raise ValueError(f"Access to schema '{table.db}' is not allowed in demo mode.")
+
+    if uses_info_schema:
+        for literal in stmt.find_all(exp.Literal):
+            if literal.is_string:
+                val = literal.this.lower()
+                if val == "public" or (val.startswith("demo_user_") and val != user_schema.lower()):
+                    raise ValueError(
+                        "Cross-schema metadata access is not allowed in demo mode. "
+                        "Use table_schema = current_schema()."
+                    )
+
+
 async def execute_demo_query(user_id: int, sql: str) -> dict:
     """Execute a query against a user's demo schema.
     
@@ -262,6 +308,7 @@ async def execute_demo_query(user_id: int, sql: str) -> dict:
     import time
     
     schema = _schema_name(user_id)
+    _validate_demo_isolation(sql, schema)
     conn = await _get_demo_connection()
     
     start_time = time.time()
@@ -271,8 +318,10 @@ async def execute_demo_query(user_id: int, sql: str) -> dict:
         await conn.execute(f'SET search_path TO "{schema}"')
         await conn.execute("SET statement_timeout = '30s'")
         
-        sql_stripped = sql.strip().upper()
-        if sql_stripped.startswith(("SELECT", "WITH", "SHOW", "EXPLAIN")):
+        sql_stripped = re.sub(
+            r"^\s*(?:--[^\n]*(?:\n|$)|/\*[\s\S]*?\*/\s*)+", "", sql
+        ).strip().upper()
+        if sql_stripped.startswith(("SELECT", "WITH", "SHOW", "EXPLAIN", "VALUES")):
             rows = await conn.fetch(sql)
             
             if rows:

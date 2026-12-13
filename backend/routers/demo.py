@@ -112,6 +112,11 @@ async def query_demo(
     
     try:
         result = await execute_demo_query(user["id"], req.sql)
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e),
+        )
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

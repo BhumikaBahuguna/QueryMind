@@ -18,6 +18,7 @@ import time
 import hashlib
 import json
 import decimal
+import re
 from urllib.parse import urlparse
 
 import asyncpg
@@ -73,6 +74,11 @@ def validate_sql(sql: str, dialect: str = "postgres") -> dict:
         }
 
 
+def _strip_leading_sql_comments(sql: str) -> str:
+    """Remove leading SQL line (--) and block (/* ... */) comments."""
+    return re.sub(r"^\s*(?:--[^\n]*(?:\n|$)|/\*[\s\S]*?\*/\s*)+", "", sql).strip()
+
+
 def assess_risk(sql: str) -> str:
     """Assess the risk level of a SQL query.
     
@@ -87,7 +93,7 @@ def assess_risk(sql: str) -> str:
     Returns:
         Risk level string: "safe", "moderate", or "dangerous".
     """
-    sql_upper = sql.upper().strip()
+    sql_upper = _strip_leading_sql_comments(sql).upper()
     
     # Dangerous operations
     dangerous_keywords = ["DROP ", "TRUNCATE ", "ALTER TABLE", "GRANT ", "REVOKE "]
@@ -183,8 +189,8 @@ async def _execute_postgresql(connection_string: str, sql: str) -> dict:
         await conn.execute("SET statement_timeout = '30s'")
         
         # Check if it's a SELECT-like query (returns rows)
-        sql_stripped = sql.strip().upper()
-        if sql_stripped.startswith(("SELECT", "WITH", "SHOW", "EXPLAIN")):
+        sql_stripped = _strip_leading_sql_comments(sql).upper()
+        if sql_stripped.startswith(("SELECT", "WITH", "SHOW", "EXPLAIN", "VALUES")):
             rows = await conn.fetch(sql)
             
             if rows:
@@ -242,8 +248,8 @@ async def _execute_mysql(connection_string: str, sql: str) -> dict:
             
             await cur.execute(sql)
             
-            sql_stripped = sql.strip().upper()
-            if sql_stripped.startswith(("SELECT", "WITH", "SHOW", "EXPLAIN", "DESCRIBE")):
+            sql_stripped = _strip_leading_sql_comments(sql).upper()
+            if sql_stripped.startswith(("SELECT", "WITH", "SHOW", "EXPLAIN", "DESCRIBE", "VALUES")):
                 rows = await cur.fetchall()
                 
                 if rows:

@@ -7,6 +7,7 @@ Tests for SQL syntax validation and statement type detection via sqlglot.
 import pytest
 
 from services.query_service import validate_sql, assess_risk
+from services.demo_service import _validate_demo_isolation
 
 
 class TestValidateSQL:
@@ -94,3 +95,43 @@ class TestAssessRisk:
     def test_create_is_moderate(self):
         """CREATE TABLE must be classified as moderate."""
         assert assess_risk("CREATE TABLE test (id INT)") == "moderate"
+
+    def test_comment_prefixed_delete_is_dangerous(self):
+        """Leading SQL comments must not bypass dangerous risk detection."""
+        assert assess_risk("-- remove inactive\nDELETE FROM users WHERE id=1") == "dangerous"
+
+    def test_block_comment_prefixed_insert_is_moderate(self):
+        """Leading block comments must not bypass moderate risk detection."""
+        assert assess_risk("/* add user */ INSERT INTO users (name) VALUES ('A')") == "moderate"
+
+
+class TestDemoIsolation:
+    """Tests for demo schema isolation guard."""
+
+    def test_allows_demo_table_query(self):
+        _validate_demo_isolation("SELECT name, salary FROM employees", "demo_user_1")
+
+    def test_allows_current_schema_table_listing(self):
+        _validate_demo_isolation(
+            "SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema()",
+            "demo_user_1",
+        )
+
+    def test_blocks_public_schema_metadata_query(self):
+        with pytest.raises(ValueError):
+            _validate_demo_isolation(
+                "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'",
+                "demo_user_1",
+            )
+
+    def test_blocks_direct_public_table_access(self):
+        with pytest.raises(ValueError):
+            _validate_demo_isolation("SELECT * FROM public.users", "demo_user_1")
+
+    def test_blocks_other_user_demo_schema(self):
+        with pytest.raises(ValueError):
+            _validate_demo_isolation("SELECT * FROM demo_user_2.employees", "demo_user_1")
+
+    def test_blocks_set_search_path(self):
+        with pytest.raises(ValueError):
+            _validate_demo_isolation("SET search_path TO public", "demo_user_1")

@@ -39,6 +39,7 @@ IMPORTANT RULES:
 - Never use SELECT * in production queries — always list specific columns
 - For aggregations, always include GROUP BY
 - For date filtering, use standard SQL date functions
+- In PostgreSQL, when listing tables from information_schema.tables, always use table_schema = current_schema() (never hardcode 'public')
 - If the question is ambiguous, generate the most likely interpretation and explain your assumption
 - If the question cannot be answered with the given schema, explain why
 
@@ -409,6 +410,21 @@ Provide your explanation as a clear, readable paragraph."""
         client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
         response = await client.chat.completions.create(
             model=os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
+            messages=[{"role": "user", "content": explain_prompt}],
+            temperature=0.2,
+            max_tokens=1024,
+        )
+        return response.choices[0].message.content or ""
+
+    elif selected_provider == "grok":
+        from openai import AsyncOpenAI
+
+        api_key = os.getenv("XAI_API_KEY")
+        if not api_key:
+            raise RuntimeError("XAI_API_KEY is not set in environment variables.")
+        client = AsyncOpenAI(api_key=api_key, base_url="https://api.x.ai/v1")
+        response = await client.chat.completions.create(
+            model="grok-3-mini",
             messages=[{"role": "user", "content": explain_prompt}],
             temperature=0.2,
             max_tokens=1024,
