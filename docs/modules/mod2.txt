@@ -1,32 +1,26 @@
-# Module 2 — Database Setup (PostgreSQL + pgvector on Railway)
+# Module 2 — Database Setup (PostgreSQL Metadata DB)
 # Phase: 2
 # Status: Complete
 
 ## What This Module Does
-Sets up the PostgreSQL database on Railway with the pgvector extension enabled.
+Sets up the PostgreSQL metadata database (supports hosted PostgreSQL such as Supabase/Railway/Neon or local PostgreSQL).
 Creates all 5 application tables (users, user_connections, schema_cache, query_history,
 audit_log) and performance indexes. Creates the backend database connection utility
 using asyncpg with an async connection pool.
 
-## Tables Created (Railway PostgreSQL)
+## Tables Created (PostgreSQL Metadata DB)
 
 | Table             | Purpose                                                    |
 |-------------------|------------------------------------------------------------|
 | users             | User accounts — email, bcrypt password hash, role, name    |
 | user_connections  | Encrypted database connection strings per user             |
-| schema_cache      | Cached table/column structure + vector(768) embeddings     |
+| schema_cache      | Cached table/column structure (JSONB) per connection       |
 | query_history     | SQL text, row count, exec time, risk level per query       |
 | audit_log         | Security audit trail — hashed user_id, hashed query text   |
 
-## Indexes Created
-
-| Index            | Table              | Column   | Purpose                        |
-|------------------|--------------------|----------|--------------------------------|
-| idx_conn_user    | user_connections   | user_id  | Fast lookup of user connections |
-| idx_hist_user    | query_history      | user_id  | Fast lookup of user history     |
-
-Note: The HNSW index on schema_cache.embedding will be created later (Phase 4/5)
-after some embeddings exist. Creating it on an empty table is inefficient.
+Note: An optional `embedding vector(768)` column / `pgvector` HNSW index was originally
+planned for RAG schema filtering, but is not used in the current codebase. All 5 core
+tables work on standard PostgreSQL without requiring the `pgvector` extension.
 
 ## Files Created
 
@@ -53,22 +47,17 @@ after some embeddings exist. Creating it on an empty table is inefficient.
 
 | Variable      | Required | Description                                    | Example Value                                          |
 |---------------|----------|------------------------------------------------|--------------------------------------------------------|
-| DATABASE_URL  | Yes      | Railway PostgreSQL connection string           | postgresql://postgres:xxx@xxx.railway.app:5432/railway |
+| DATABASE_URL  | Yes      | PostgreSQL metadata database connection string | postgresql://postgres:xxx@host:5432/postgres           |
 
 ## How to Test This Module
 
-1. Confirm all tables exist in Railway by running this SQL in Railway's Data tab:
+1. Confirm all tables exist by running this SQL in your PostgreSQL console:
    SELECT table_name FROM information_schema.tables 
    WHERE table_schema = 'public' ORDER BY table_name;
 
    Expected result: audit_log, query_history, schema_cache, user_connections, users
 
-2. Confirm pgvector extension is enabled:
-   SELECT * FROM pg_extension WHERE extname = 'vector';
-   
-   Expected: 1 row returned
-
-3. Confirm backend/.env has DATABASE_URL set with the Railway connection string
+2. Confirm backend/.env has DATABASE_URL set with your PostgreSQL connection string
 
 ## Windows-Specific Notes
 - Railway SQL console works in any browser on any OS — no Windows-specific issues

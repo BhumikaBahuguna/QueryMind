@@ -6,17 +6,17 @@
 
 *Talk to your database in plain English. Get validated, explained, safe SQL instantly.*
 
-[![Next.js](https://img.shields.io/badge/Next.js_14-black?style=for-the-badge&logo=next.js&logoColor=white)](https://nextjs.org)
+[![Next.js](https://img.shields.io/badge/Next.js_16-black?style=for-the-badge&logo=next.js&logoColor=white)](https://nextjs.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white)](https://postgresql.org)
-[![Gemini](https://img.shields.io/badge/Gemini_1.5_Flash-4285F4?style=for-the-badge&logo=google&logoColor=white)](https://ai.google.dev)
+[![Gemini](https://img.shields.io/badge/Gemini_2.5_Flash_Lite-4285F4?style=for-the-badge&logo=google&logoColor=white)](https://ai.google.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-00d4aa?style=for-the-badge)](LICENSE)
 
 <br/>
 
 > **QueryMind** enables any user — technical or non-technical — to interact with relational  
-> databases using plain English. It generates, validates, explains, and safely executes  
-> SQL queries against the user's own connected database.
+> databases using plain English. It generates, validates, explains, visualizes, and safely  
+> executes SQL queries against connected PostgreSQL/MySQL databases or an isolated demo schema.
 
 </div>
 
@@ -36,7 +36,6 @@
 - [Prerequisites](#-prerequisites)
 - [Local Setup](#-local-setup)
 - [Environment Variables](#-environment-variables)
-- [Deployment](#-deployment)
 - [Project Structure](#-project-structure)
 - [License](#-license)
 
@@ -44,78 +43,55 @@
 
 ## 🤔 What is QueryMind?
 
-Most people who need data cannot write SQL. Most people who can write SQL still make mistakes — a `DELETE` without a `WHERE` clause can wipe an entire table. QueryMind solves both problems.
+Most people who need data cannot write SQL, and even experienced developers can make costly mistakes (such as running `DELETE` or `UPDATE` without a `WHERE` clause). QueryMind solves both problems:
 
-**For non-technical users:** Type a question in plain English. Get the correct SQL, an explanation of what it does, and a safe way to run it — without knowing a single SQL keyword.
-
-**For technical users:** Get instant, validated, optimized SQL with impact analysis before any destructive operation runs.
-
-**For everyone:** Connect your own PostgreSQL or MySQL database. QueryMind reads your schema and generates SQL that references your real tables and columns — not hallucinated ones.
+- **For non-technical users:** Type a question in plain English, review the generated SQL and plain-English explanation, run it safely, and export or chart the results.
+- **For technical users:** Inspect dialect-specific SQL in an embedded Monaco editor with syntax validation (`sqlglot`), risk classification, and confirmation gates before destructive queries run.
+- **Privacy by design:** QueryMind extracts only structural metadata (`information_schema`)—the LLM sees table names, column names, types, and PK/FK flags, **never** actual table rows or database credentials.
 
 ---
 
 ## ✨ Key Features
 
 ### 🧠 AI-Powered Query Generation
-- Converts natural language to validated SQL using **Gemini 1.5 Flash**
-- **Schema-aware prompting** — LLM sees your real table/column names, never actual data
-- **Multiple alternatives** when intent is ambiguous (e.g. "show top employees" → by salary? by experience?)
-- **Self-critique loop** for complex JOIN queries — catches errors before you see them
-- **Retrieval-Augmented Generation (RAG)** for large schemas — only relevant tables injected into prompt
+- Converts natural language to SQL using a configurable LLM layer (`LLM_PROVIDER`: **Gemini**, **Ollama**, **OpenAI**, or **Grok**).
+- **Schema-aware prompting:** Sends cached table/column structure and target SQL dialect (`postgresql` or `mysql`) to the LLM.
+- **Plain-English explanations & suggestions:** Every generated response includes an explanation, risk level (`safe`, `moderate`, `dangerous`), and follow-up suggestions (any `SELECT` suggestion appears as an alternative query tab in `QueryCard`).
 
-### 🔍 Query Understanding
-- **Clause-by-clause explanation** in plain English before execution
-- **Tables involved** highlighted in schema browser
-- **Complexity rating** — SIMPLE / MODERATE / COMPLEX
-- **Reverse SQL** — paste any existing SQL and get a plain-English explanation
-
-### 🛡️ Safety First
-- **Impact analysis** — runs `COUNT(*)` before any DELETE or UPDATE, shows exact rows affected
-- **Risk classification** — LOW / MEDIUM / HIGH / CRITICAL with color-coded badges
-- **Typed confirmation** — HIGH and CRITICAL operations require typing `CONFIRM` to proceed
-- **Role-based access** — VIEWER (SELECT only) · EDITOR (SELECT + INSERT + UPDATE) · ADMIN (all)
+### 🛡️ Validation & Safety Controls
+- **Syntax validation (`sqlglot`):** Parses and validates SQL syntax and statement types before execution.
+- **Risk classification:** Classifies queries as `safe` (`SELECT`), `moderate` (`INSERT`, `UPDATE` with `WHERE`, `CREATE`), or `dangerous` (`DELETE`, `DROP`, `TRUNCATE`, `ALTER TABLE`, `GRANT`, `REVOKE`, `UPDATE` without `WHERE`), even when queries start with SQL comments.
+- **Typed confirmation gate (`RiskModal`):** Queries flagged as `dangerous` require typing `CONFIRM` in a modal before execution proceeds.
+- **Query sandboxing:** `30`-second execution timeout and `500`-row cap per query.
 
 ### 📊 SQL-to-Chart Visualization
-- Auto-generates charts from SELECT results using **Recharts**
-- Intelligently selects chart type based on data shape:
-  - **Bar** — categorical vs numeric
-  - **Line / Area** — sequential/time-series data
-  - **Donut** — proportional data with few categories
-  - **Composed** — multiple numeric series (bars + line overlay)
-- Custom QueryMind dark theme — electric teal accent, not default Recharts colors
-- **Download chart as PNG** with one click
-- AI-generated chart title and data insight via Gemini
+- Auto-detects chartable `SELECT` results (at least 1 categorical + 1 numeric column and ≥ 2 rows) using **Recharts**.
+- Supports **Bar**, **Line**, **Area**, **Donut**, and **Composed** charts with QueryMind's dark theme.
+- **AI chart insights:** Calls `POST /api/query/chart-insight` for a concise chart title and one-line insight (with automatic table-name fallback on error).
+- **One-click exports:** Export query results as **CSV** or **JSON**, and export charts as **PNG** via `html2canvas`.
 
-### 🔗 Multi-Database Support
-- Connect **any** PostgreSQL or MySQL database via encrypted connection string
-- Schema auto-extracted from `information_schema` on first connection
-- Multiple saved connections per user — switch instantly
-- Schema refresh on demand
+### 🔗 Multi-Database Support & Isolated Demo Mode
+- **External databases:** Connect PostgreSQL (`asyncpg`) or MySQL (`aiomysql`) via AES-256 Fernet encrypted connection strings, browse cached schemas in `SchemaBrowser`, and refresh schemas on demand.
+- **Isolated Demo Database:** One-click sandboxed PostgreSQL schema per user (`demo_user_{id}`) with 4 sample tables (`departments`, `employees`, `projects`, `assignments`) and AST-level cross-schema isolation (`_validate_demo_isolation`) preventing access to `public.*`, `pg_*` catalogs, or other users' demo schemas.
 
-### 📜 Query History
-- Persistent history of all executed queries per user
-- Re-run any past query with one click
-- Search and filter history by connection
+### 📜 Query History & Audit Trail
+- Saves executed query metadata (`sql_text`, `row_count`, `exec_time_ms`, `risk_level`) in `query_history` (never result rows) with search and one-click re-run.
+- Logs SHA-256 hashed user IDs and query hashes in `audit_log`.
 
 ---
 
 ## 🔒 Security Architecture
 
-QueryMind was built with security as a first-class concern, not an afterthought.
-
-| Security Layer | Implementation |
+| Security Layer | Actual Implementation |
 |---|---|
-| **Rate limiting** | 5 queries / 5 minutes per authenticated user (keyed by JWT `user_id`, not IP) |
-| **API key protection** | LLM API keys stored in server environment variables only — browser never contacts LLM API directly |
-| **Schema-only LLM exposure** | LLM receives DDL structure only — never actual data rows, never connection credentials |
-| **Connection encryption** | AES-256 (Fernet) encryption at rest — plaintext decrypted in memory only, never written to disk |
-| **SQL injection prevention** | User input never concatenated into SQL — LLM output validated by sqlglot, executed via parameterized queries |
-| **Prompt injection defense** | User input sanitized and wrapped in explicit `[USER]` tags, separated from system instructions |
-| **Multi-user isolation** | All DB lookups scoped by `user_id` — users cannot access each other's connections or history |
-| **Schema-per-user (demo DB)** | Each user gets a dedicated PostgreSQL schema — `user_42.employees` is invisible to all other users |
-| **Password storage** | bcrypt with cost factor 12 — plaintext passwords never stored or logged |
-| **Query sandboxing** | 30-second execution timeout · 1,000 row cap · read-only mode by default |
-| **Audit logging** | Every executed query logged with user hash, timestamp, query hash, rows affected |
+| **Rate limiting** | `slowapi` keyed by JWT `user_id` (falls back to IP on auth routes): `5/5minutes` on `/api/query/generate`, `/execute`, `/full`, `/chart-insight`, and `/api/demo/generate`; `10/5minutes` on `/api/query/explain` and `/api/demo/query`; `10/minute` on `/login`; `5/minute` on `/register`. |
+| **Server-side API keys** | All LLM keys live in `backend/.env`; the frontend never calls LLM APIs directly. |
+| **Schema-only LLM exposure** | Only table/column DDL metadata is included in LLM prompts—never table rows or credentials. |
+| **Connection encryption** | AES-256 (`cryptography.fernet`) encryption at rest in `user_connections`; decrypted in memory only during execution or schema refresh. |
+| **SQL validation & isolation** | `sqlglot` syntax validation + keyword risk checks; demo queries additionally enforce single-statement AST schema isolation. |
+| **Authentication & passwords** | `bcrypt` password hashing (`passlib`) + HS256 JWT access (`15m`) and refresh (`7d`) tokens (`python-jose`). |
+| **HTTP & payload hardening** | Security response headers (`nosniff`, `DENY`, `no-store`, etc.), CORS restrictions, and `1 MB` max request size middleware. |
+| **Privacy-preserving logs** | `query_history` never stores result rows; `audit_log` stores SHA-256 hashes of `user_id` and SQL text. |
 
 ---
 
@@ -124,135 +100,108 @@ QueryMind was built with security as a first-class concern, not an afterthought.
 ### Frontend
 | Technology | Purpose |
 |---|---|
-| **Next.js 14 + TypeScript** | App Router, SSR, full type safety across the codebase |
-| **Tailwind CSS** | Utility-first styling — custom QueryMind dark theme |
-| **Monaco Editor** | Browser-embedded VS Code-quality SQL editor with syntax highlighting |
-| **Recharts** | Interactive chart rendering for SQL-to-Chart visualization |
-| **Lucide React** | Icon system |
+| **Next.js 16 + React 19 + TypeScript** | App Router UI pages (`/`, `/login`, `/register`, `/dashboard`) |
+| **Tailwind CSS v4** | Dark-theme styling and responsive layout |
+| **Axios** | Typed HTTP client with JWT Bearer request interceptor and `401` redirect |
+| **Monaco Editor (`@monaco-editor/react`)** | Read-only SQL display with custom `querymind-dark` syntax highlighting |
+| **Recharts + `html2canvas`** | Interactive SQL-to-Chart visualization and 2× PNG export |
+| **Lucide React** | Icon library |
 
 ### Backend
 | Technology | Purpose |
 |---|---|
-| **FastAPI (Python)** | Async API server — handles auth, validation, rate limiting, execution |
-| **asyncpg** | High-performance async PostgreSQL client |
-| **aiomysql** | Async MySQL client |
-| **sqlglot** | SQL syntax validation, dialect transpilation, hallucination detection |
-| **slowapi** | Rate limiting middleware — 5 queries/5 min per JWT user |
-| **cryptography (Fernet)** | AES-256 encryption for connection strings at rest |
-| **python-jose + bcrypt** | JWT token management and hashing |
+| **FastAPI + Uvicorn** | Async REST API server with OpenAPI docs (`/docs`) |
+| **asyncpg / aiomysql** | Async PostgreSQL and MySQL drivers |
+| **sqlglot** | SQL parsing, syntax validation, statement-type detection, and demo AST isolation |
+| **slowapi** | Per-user / per-IP rate limiting middleware |
+| **cryptography (Fernet)** | AES-256 encryption for stored connection strings |
+| **python-jose + passlib (`bcrypt`)** | JWT token issuance/verification and password hashing |
 
-### AI / ML
+### AI / LLM Providers
 | Technology | Purpose |
 |---|---|
-| **Gemini 1.5 Flash** | Primary LLM — free tier, 1M token context window, fast |
-| **text-embedding-004** | Schema table embeddings for RAG retrieval pipeline |
-| **pgvector** | Vector similarity search — finds relevant tables for large schemas |
-| **Ollama + Llama3 8B** | Local LLM — zero API cost, data never leaves your machine |
-| **OpenAI GPT-4o-mini** | Fallback cloud LLM — highest SQL accuracy |
-| **Grok-3-mini (xAI)** | Fast OpenAI-compatible alternative provider |
+| **Google Gemini (`google-genai`)** | Default provider (`gemini-2.5-flash-lite`) |
+| **Ollama (`httpx`)** | Local LLM provider (`llama3` via `http://localhost:11434`) |
+| **OpenAI (`openai`)** | Cloud fallback provider (`gpt-4o-mini`) |
+| **xAI Grok (`openai` SDK)** | OpenAI-compatible provider (`grok-3-mini` via `https://api.x.ai/v1`) |
 
-### Infrastructure
+### Infrastructure & Testing
 | Technology | Purpose |
 |---|---|
-| **PostgreSQL** | QueryMind metadata DB — users, connections, schema cache, history |
-| **pgvector extension** | Vector storage for schema embeddings (same PostgreSQL instance) |
-| **Docker + Docker Compose** | Local full-stack deployment — one command to start everything |
-| **JWT (NextAuth.js)** | Authentication — 15-minute access tokens + 7-day refresh tokens |
+| **PostgreSQL** | Metadata database (`users`, `user_connections`, `schema_cache`, `query_history`, `audit_log`) + per-user demo schemas (`demo_user_{id}`) |
+| **Docker + Docker Compose** | Containerized `backend` + `frontend` local stack |
+| **pytest + Jest / Testing Library** | `69` backend tests + `39` frontend component tests |
 
 ---
 
 ## 🏗️ System Architecture
+
+```text
 ┌─────────────────────────────────────────────────────────────┐
-│                    User's Browser                           │
-│         Next.js 14 — Chat UI, Schema Browser,               │
-│         Monaco SQL Editor, Recharts Visualization           │
-└──────────────────────────┬──────────────────────────────────┘
-│ HTTPS (JWT authenticated)
-┌──────────────────────────▼──────────────────────────────────┐
-│                  FastAPI Backend (Railway)                   │
+│                   Frontend (Next.js 16)                     │
+│  Auth UI · Connection & Schema Browser · Chat & Monaco SQL  │
+│  RiskModal · ResultsTable (CSV/JSON) · Recharts · History   │
+└──────────────────────────────┬──────────────────────────────┘
+                               │ HTTPS / REST JSON + Bearer JWT
+┌──────────────────────────────▼──────────────────────────────┐
+│                 Backend API Server (FastAPI)                │
+│  Middleware: CORS · Security Headers · 1 MB Limit · slowapi │
 │                                                             │
-│  ┌─────────────┐  ┌──────────────┐  ┌───────────────────┐  │
-│  │  Auth +     │  │  AI Service  │  │  Query Engine     │  │
-│  │  Rate Limit │  │  (Gemini /   │  │  sqlglot +        │  │
-│  │  5/5min JWT │  │  Ollama /    │  │  Impact Analyzer  │  │
-│  └─────────────┘  │  OpenAI /    │  │  + Execution      │  │
-│                   │  Grok)       │  └───────────────────┘  │
-│                   └──────────────┘                          │
-└────────┬──────────────────────────────────────┬────────────┘
-│                                      │
-▼                                      ▼
-┌─────────────────────┐              ┌──────────────────────┐
-│  QueryMind Meta DB  │              │  User's Own Database │
-│  (Railway PostgreSQL│              │  (PostgreSQL / MySQL │
-│  + pgvector)        │              │  hosted anywhere)    │
-│                     │              │                      │
-│  • User accounts    │              │  • Their actual data │
-│  • Encrypted conn   │              │  • QueryMind never   │
-│    strings          │              │    copies this data  │
-│  • Schema cache     │              │  • Temporary conn    │
-│  • Query history    │              │    only at exec time │
-│  • Vector embeddings│              └──────────────────────┘
-└─────────────────────┘
+│  ┌──────────────┐  ┌──────────────────┐  ┌───────────────┐  │
+│  │ Auth &       │  │ Schema & Demo    │  │ AI Service &  │  │
+│  │ Encryption   │  │ Managers         │  │ Query Engine  │  │
+│  │ (JWT/Fernet) │  │ (info_schema)    │  │ (LLM/sqlglot) │  │
+│  └──────────────┘  └──────────────────┘  └───────────────┘  │
+└────────┬───────────────────────┬───────────────────────┬────┘
+         │                       │                       │
+         ▼                       ▼                       ▼
+┌───────────────────┐  ┌───────────────────┐  ┌───────────────────┐
+│ Metadata DB       │  │ External User DBs │  │ LLM Providers     │
+│ (PostgreSQL)      │  │ (PostgreSQL/MySQL)│  │ (Server-Side)     │
+│ • users           │  │ • Temporary conn  │  │ • Gemini (default)│
+│ • user_connections│  │   at schema/exec  │  │ • Ollama (local)  │
+│ • schema_cache    │  │   time only       │  │ • OpenAI          │
+│ • query_history   │  │ • No rows stored  │  │ • Grok (xAI)      │
+│ • audit_log       │  └───────────────────┘  └───────────────────┘
+│ • demo_user_{id}  │
+└───────────────────┘
+```
 
 ---
 
 ## ⚙️ How It Works
-User types: "show all employees earning above 50,000"
-│
-▼
 
-JWT auth check + rate limit check (5/5min per user)
-│
-▼
-Schema retrieved from cache → RAG selects relevant tables
-│
-▼
-Prompt built: system instructions + schema DDL + few-shot examples + user prompt
-│
-▼
-Gemini API → returns structured JSON: {queries, explanation, tables_used, risk_level}
-│
-▼
-sqlglot validates syntax + cross-checks table/column names against schema cache
-│
-▼
-Permission check: VIEWER / EDITOR / ADMIN role enforced
-│
-▼
-User sees: SQL card + explanation + risk badge + table references
-│
-▼
-User clicks Run → impact analysis (COUNT pre-check for writes) → confirmation if HIGH/CRITICAL
-│
-▼
-FastAPI decrypts connection string in memory → executes parameterized query → returns results
-│
-▼
-Results shown in paginated table → Visualize button if chartable → query saved to history
-
+1. **Authenticate:** User registers or logs in; FastAPI verifies password (`bcrypt`) and returns JWT access/refresh tokens.
+2. **Choose Data Source:**
+   - *External DB:* User submits a PostgreSQL/MySQL connection string → backend tests it, encrypts it with AES-256 Fernet, saves it in `user_connections`, extracts `information_schema` structure, and caches it in `schema_cache`.
+   - *Demo DB:* User clicks **Try Demo Database** → backend creates an isolated `demo_user_{id}` PostgreSQL schema with 4 sample tables.
+3. **Ask a Question:** User enters a plain-English question → frontend calls `/api/query/generate` or `/api/demo/generate` with Bearer JWT.
+4. **Generate SQL:** Backend checks rate limit (`5/5min`), loads cached schema structure (no data rows), and calls the active LLM provider to return `{ sql, explanation, risk_level, suggestions }`.
+5. **Review & Confirm:** Frontend displays `QueryCard` (Monaco Editor, explanation, risk badge). Clicking **Run Query** opens `RiskModal` (requiring typed `CONFIRM`) if `risk_level === "dangerous"`.
+6. **Validate & Execute:** Backend validates SQL via `sqlglot` (plus `_validate_demo_isolation` in demo mode), decrypts external connection strings in memory (or sets `search_path` to `demo_user_{id}`), executes with a `30s` timeout and `500`-row cap, and logs metadata/hashes for saved connections.
+7. **View & Visualize:** Frontend renders paginated results (CSV/JSON export) and, for chartable `SELECT` outputs, offers interactive Recharts charts with PNG export and AI-generated chart insights.
 
 ---
 
 ## 🗄️ Supported Databases
 
-| Database | Support | Connection |
+| Database | Role | Driver |
 |---|---|---|
-| **PostgreSQL** | ✅ Full — all query types including DDL | Connection string via asyncpg |
-| **MySQL** | ✅ Full — all DML query types | Connection string via aiomysql |
-| **SQLite** | ⚠️ Schema-only demo mode | Upload .db file — schema extracted, no live execution |
+| **PostgreSQL** | Metadata DB, Demo DB (`demo_user_{id}`), and External User DBs | `asyncpg` |
+| **MySQL** | External User DBs (schema extraction & query execution) | `aiomysql` |
 
 ---
 
 ## 🤖 LLM Providers
 
-Switch providers by setting one environment variable — no code changes required.
+Switch providers via `LLM_PROVIDER` in `backend/.env` with no code changes:
 
-| Provider | `LLM_PROVIDER` value | Cost | Best for |
+| Provider | `LLM_PROVIDER` | Default Model | Notes |
 |---|---|---|---|
-| **Gemini 1.5 Flash** | `gemini` | Free tier | Default — best balance of speed and accuracy |
-| **Ollama + Llama3** | `ollama` | Free (local) | Privacy-sensitive use — data never leaves your machine |
-| **OpenAI GPT-4o-mini** | `openai` | ~$0.15/1M tokens | Highest SQL accuracy |
-| **Grok-3-mini (xAI)** | `grok` | Free tier available | Fast responses for short structured tasks |
+| **Google Gemini** | `gemini` | `gemini-2.5-flash-lite` | Default cloud provider via `google-genai` |
+| **Ollama** | `ollama` | `llama3` | Local execution via `OLLAMA_BASE_URL` |
+| **OpenAI** | `openai` | `gpt-4o-mini` | Cloud fallback via `OPENAI_API_KEY` |
+| **xAI Grok** | `grok` | `grok-3-mini` | OpenAI-compatible API via `XAI_API_KEY` |
 
 ---
 
@@ -260,203 +209,216 @@ Switch providers by setting one environment variable — no code changes require
 
 | Phase | Module | Status |
 |---|---|---|
-| **0** | Project Initialization | ✅ Complete |
-| **1** | Frontend Initialization | ✅ Complete |
-| **2** | Database Setup (PostgreSQL + pgvector) | ✅ Complete |
-| **3** | Authentication (JWT + bcrypt) | ✅ Complete |
-| **4** | Database Connection Management | ✅ Complete |
-| **5** | AI Service Layer (Gemini + Ollama + RAG) | ✅ Complete |
-| **6** | Core Query Flow (generate → validate → execute) | ✅ Complete |
-| **7** | Rate Limiting & Security Hardening | ✅ Complete |
-| **8** | Schema-Per-User Isolation | ✅ Complete |
-| **9** | Docker Compose & Local Deployment | ✅ Complete |
-| **10** | Frontend Components | ✅ Complete |
-| **11** | Tests (59 backend + 39 frontend) | ✅ Complete |
-| **13** | SQL-to-Chart Visualization | ✅ Complete |
-| **13b** | Grok LLM Provider | ✅ Complete |
-| **12** | Deployment (Railway + Vercel) | ⬜ Pending |
+| **0–1** | Project & Frontend Initialization | ✅ Complete |
+| **2** | PostgreSQL Metadata Schema & Pool (`asyncpg`) | ✅ Complete |
+| **3** | Authentication (`JWT` + `bcrypt`) | ✅ Complete |
+| **4** | Encrypted Database Connections & Schema Cache | ✅ Complete |
+| **5** | AI Service Layer (`Gemini`, `Ollama`, `OpenAI`) | ✅ Complete |
+| **6** | Core Query Flow (`generate` → `validate` → `execute` → `history`) | ✅ Complete |
+| **7** | Rate Limiting (`slowapi`) & Security Middleware | ✅ Complete |
+| **8** | Schema-Per-User Demo Isolation (`demo_user_{id}`) | ✅ Complete |
+| **9** | Docker Compose Local Deployment | ✅ Complete |
+| **10** | Full Next.js 16 Dark-Theme Frontend | ✅ Complete |
+| **11** | Automated Tests (`69` backend + `39` frontend) | ✅ Complete |
+| **13** | SQL-to-Chart Visualization & AI Chart Insights | ✅ Complete |
+| **13b** | Grok (xAI) LLM Provider | ✅ Complete |
+
+*Note: `pgvector` schema embeddings/RAG, pre-execution `COUNT(*)` impact analysis, RBAC execution restrictions, and Google OAuth (`next-auth`) are present only as future/reserved scaffolding and are not active in the current release.*
 
 ---
 
 ## 📋 Prerequisites
 
-Before setting up QueryMind locally, make sure you have:
-
-- **Node.js v20+** — [nodejs.org](https://nodejs.org)
-- **Python 3.11+** — [python.org](https://python.org)
-- **Git** — [git-scm.com](https://git-scm.com)
-- **Docker Desktop** — [docker.com](https://docker.com/products/docker-desktop) *(for local full-stack deployment)*
-- **Ollama** *(optional, for local LLM)* — [ollama.com](https://ollama.com)
+- **Python 3.11+**
+- **Node.js 20+**
+- **PostgreSQL** (local PostgreSQL, Supabase, Neon, or any reachable PostgreSQL instance for the metadata DB)
+- **Docker Desktop** *(optional, for container deployment)*
+- **Ollama** *(optional, if using `LLM_PROVIDER=ollama`)*
 
 ---
 
 ## 🚀 Local Setup
 
-### Option A — Docker Compose (Recommended)
+### 1. Metadata Database Tables
+Before starting the backend against a fresh PostgreSQL database, create the 5 metadata tables once:
 
-The fastest way to run the full stack locally. One command starts everything.
+```sql
+CREATE TABLE IF NOT EXISTS users (
+    id            SERIAL PRIMARY KEY,
+    email         VARCHAR(255) UNIQUE NOT NULL,
+    password_hash VARCHAR(255),
+    name          VARCHAR(100),
+    role          VARCHAR(20) DEFAULT 'VIEWER',
+    created_at    TIMESTAMP DEFAULT NOW()
+);
 
-```bash
-# 1. Clone the repository
-git clone https://github.com/BhumikaBahuguna/QueryMind.git
-cd QueryMind
+CREATE TABLE IF NOT EXISTS user_connections (
+    id              SERIAL PRIMARY KEY,
+    user_id         INTEGER REFERENCES users(id) ON DELETE CASCADE,
+    name            VARCHAR(100) NOT NULL,
+    dialect         VARCHAR(20) NOT NULL,
+    encrypted_conn  TEXT NOT NULL,
+    created_at      TIMESTAMP DEFAULT NOW()
+);
 
-# 2. Copy the environment template
-copy .env.example .env      # Windows
-# cp .env.example .env      # Mac/Linux
+CREATE TABLE IF NOT EXISTS schema_cache (
+    id            SERIAL PRIMARY KEY,
+    connection_id INTEGER REFERENCES user_connections(id) ON DELETE CASCADE,
+    table_name    VARCHAR(100),
+    column_data   JSONB,
+    cached_at     TIMESTAMP DEFAULT NOW()
+);
 
-# 3. Fill in your values in .env (see Environment Variables section)
+CREATE TABLE IF NOT EXISTS query_history (
+    id            SERIAL PRIMARY KEY,
+    user_id       INTEGER REFERENCES users(id) ON DELETE CASCADE,
+    connection_id INTEGER REFERENCES user_connections(id),
+    sql_text      TEXT NOT NULL,
+    row_count     INTEGER,
+    exec_time_ms  INTEGER,
+    risk_level    VARCHAR(20),
+    created_at    TIMESTAMP DEFAULT NOW()
+);
 
-# 4. (Optional) Start Ollama for local LLM — in a separate terminal
-ollama pull llama3
-ollama serve
+CREATE TABLE IF NOT EXISTS audit_log (
+    id            SERIAL PRIMARY KEY,
+    user_id_hash  VARCHAR(64) NOT NULL,
+    query_hash    VARCHAR(64) NOT NULL,
+    rows_affected INTEGER,
+    exec_time_ms  INTEGER,
+    risk_level    VARCHAR(20),
+    created_at    TIMESTAMP DEFAULT NOW()
+);
 
-# 5. Start everything
-docker compose up --build
-
-# App is now running at:
-# Frontend:  http://localhost:3000
-# Backend:   http://localhost:8000
-# API Docs:  http://localhost:8000/docs
+CREATE INDEX IF NOT EXISTS idx_conn_user ON user_connections(user_id);
+CREATE INDEX IF NOT EXISTS idx_hist_user ON query_history(user_id);
 ```
 
-### Option B — Manual Setup
+### 2. Run Locally (Manual Setup — Windows PowerShell)
 
-**Backend:**
-```bash
+**Backend (port `8000`):**
+```powershell
 cd backend
 python -m venv venv
-venv\Scripts\activate          # Windows
-# source venv/bin/activate     # Mac/Linux
-
+.\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 uvicorn main:app --reload --port 8000
 ```
 
-**Frontend:**
-```bash
+**Frontend (port `3000`):**
+```powershell
 cd frontend
 npm install
 npm run dev
+```
+
+- Web App: `http://localhost:3000`
+- Backend Health: `http://localhost:8000/health`
+- Swagger UI: `http://localhost:8000/docs`
+
+### 3. Run via Docker Compose
+```powershell
+docker compose up --build
+```
+*(Ensure `backend/.env` exists and `DATABASE_URL` points to an accessible PostgreSQL server.)*
+
+### 4. Run Automated Tests
+```powershell
+# Backend (69 tests)
+.\backend\venv\Scripts\python.exe -m pytest backend\tests -v
+
+# Frontend (39 tests)
+cd frontend
+npm test
 ```
 
 ---
 
 ## 🔑 Environment Variables
 
-Copy `.env.example` to `.env` and fill in these values:
+Copy `.env.example` to `backend/.env` and configure:
 
 ```env
-# ── Database (QueryMind's own metadata DB) ───────────────────
 DATABASE_URL=postgresql://user:password@host:5432/querymind_db
 
-# ── JWT Authentication ────────────────────────────────────────
-# Generate with: python -c "import secrets; print(secrets.token_hex(32))"
-JWT_SECRET=your-generated-secret-here
+JWT_SECRET=your-generated-hex-secret
 JWT_ALGORITHM=HS256
 ACCESS_TOKEN_EXPIRE_MINUTES=15
+REFRESH_TOKEN_EXPIRE_DAYS=7
 
-# ── Connection String Encryption (AES-256) ────────────────────
-# Generate ONCE with: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
-# ⚠️  NEVER change this after saving connections — existing connections will break
-ENCRYPTION_KEY=your-generated-fernet-key-here
+ENCRYPTION_KEY=your-generated-fernet-key
 
-# ── LLM Provider ─────────────────────────────────────────────
-# Options: gemini | ollama | openai | grok
 LLM_PROVIDER=gemini
-
-# Gemini (default — get key from aistudio.google.com)
 GEMINI_API_KEY=your-gemini-api-key
-
-# Ollama (local mode — no key needed)
 OLLAMA_BASE_URL=http://localhost:11434
 OLLAMA_MODEL=llama3
+OPENAI_API_KEY=
+XAI_API_KEY=
 
-# OpenAI (fallback — optional)
-OPENAI_API_KEY=your-openai-api-key
-
-# Grok/xAI (optional — get key from console.x.ai)
-XAI_API_KEY=your-xai-api-key
-
-# ── Frontend URL (for CORS) ───────────────────────────────────
 FRONTEND_URL=http://localhost:3000
 ```
 
-**Frontend** (`.env.local` inside `/frontend`):
+Optionally create `frontend/.env.local` (defaults to `http://localhost:8000` if omitted):
 ```env
 NEXT_PUBLIC_API_URL=http://localhost:8000
-NEXTAUTH_URL=http://localhost:3000
-NEXTAUTH_SECRET=your-nextauth-secret
 ```
 
 ---
 
 ## 📁 Project Structure
-```
-querymind/
-├── frontend/                    # Next.js 14 application
-│   ├── app/                     # App Router pages
-│   │   ├── page.tsx             # Landing page
-│   │   ├── login/               # Login page
-│   │   ├── register/            # Registration page
-│   │   └── dashboard/           # Main application
+
+```text
+QueryMind/
+├── frontend/                        # Next.js 16 + React 19 + TypeScript
+│   ├── app/
+│   │   ├── page.tsx                 # Landing page
+│   │   ├── login/page.tsx           # Login page
+│   │   ├── register/page.tsx        # Registration page
+│   │   ├── dashboard/page.tsx       # Main workspace (chat, schema, results)
+│   │   ├── layout.tsx / providers.tsx / globals.css
 │   ├── components/
-│   │   ├── ui/                  # Reusable primitives (Button, Badge, Modal, Toast)
-│   │   ├── layout/              # Navbar, Sidebar
-│   │   ├── chat/                # ChatInput, QueryCard, LoadingSkeleton
-│   │   ├── database/            # ConnectionManager, SchemaBrowser
-│   │   ├── results/             # ResultsTable, ChartView, ChartInsight
-│   │   └── history/             # QueryHistory
-│   └── lib/
-│       ├── api.ts               # Typed API client
-│       └── auth-context.tsx     # JWT auth context
+│   │   ├── chat/                    # ChatInput, ChatMessage, QueryCard, RiskModal
+│   │   ├── database/                # ConnectionManager, SchemaBrowser
+│   │   ├── history/                 # QueryHistory
+│   │   ├── layout/                  # Navbar, Sidebar, MobileNav
+│   │   ├── results/                 # ResultsTable, ChartView, ChartInsight
+│   │   └── ui/                      # Badge, Button, Modal, Skeleton, Toast, Tooltip
+│   ├── lib/
+│   │   ├── api.ts                   # Typed Axios API client + JWT interceptors
+│   │   └── auth-context.tsx         # Auth state provider (localStorage JWT)
+│   └── __tests__/                   # 39 Jest + React Testing Library tests
 │
-├── backend/                     # FastAPI application
-│   ├── routers/                 # API route handlers
-│   │   ├── auth.py              # Register, login, JWT
-│   │   ├── connections.py       # Save, test, schema extract
-│   │   ├── query.py             # Generate, execute, impact
-│   │   ├── chart.py             # Chart insight endpoint
-│   │   └── history.py           # Query history
-│   ├── services/                # Business logic
-│   │   ├── ai_service.py        # Multi-provider LLM client
-│   │   ├── prompt_service.py    # Prompt templates + few-shot examples
-│   │   ├── schema_service.py    # Schema extraction + RAG embeddings
-│   │   ├── validation_service.py# sqlglot validation
-│   │   ├── impact_service.py    # Risk analysis + COUNT pre-check
-│   │   └── execution_service.py # Query execution engine
+├── backend/                         # FastAPI + Python 3.11
+│   ├── main.py                      # App entry point, middleware, router setup
+│   ├── routers/
+│   │   ├── auth.py                  # /api/auth (register, login, me)
+│   │   ├── connections.py           # /api/connections (test, save, list, schema, refresh, delete)
+│   │   ├── query.py                 # /api/query (generate, validate, execute, explain, full)
+│   │   ├── chart.py                 # /api/query/chart-insight
+│   │   ├── history.py               # /api/history (list, get, delete)
+│   │   └── demo.py                  # /api/demo (setup, schema, query, generate, reset)
+│   ├── services/
+│   │   ├── ai_service.py            # Multi-provider LLM layer (Gemini/Ollama/OpenAI/Grok)
+│   │   ├── query_service.py         # sqlglot validation, risk, execution, history/audit logs
+│   │   ├── schema_service.py        # PostgreSQL/MySQL info_schema extraction & caching
+│   │   └── demo_service.py          # Per-user demo schema setup & AST isolation guard
 │   ├── utils/
-│   │   ├── database.py          # Connection pool + schema isolation
-│   │   ├── security.py          # JWT + bcrypt
-│   │   └── encryption.py        # AES-256 Fernet
-│   └── tests/                   # 59 pytest tests
+│   │   ├── database.py              # asyncpg pool (2–10 connections)
+│   │   ├── encryption.py            # AES-256 Fernet helpers
+│   │   ├── rate_limiter.py          # slowapi JWT-keyed rate limiter
+│   │   └── security.py              # bcrypt + HS256 JWT helpers
+│   └── tests/                       # 69 pytest tests
 │
-├── docs/                        # Project documentation
-│   ├── architecture.md
-│   ├── api_reference.md
-│   ├── features.md
-│   ├── tech_stack.md
-│   └── modules/                 # mod1.txt through mod13.txt
-│
-├── docker-compose.yml           # Local full-stack deployment
-├── .env.example                 # Environment variable template
+├── docs/                            # Architecture, API reference, stack, features, modules
+├── docker-compose.yml
+├── .env.example
 └── README.md
 ```
 
 ---
 
-## 🌐 Deployment
-
-QueryMind is deployed with:
-- **Frontend** → [Vercel](https://vercel.com) — automatic Next.js optimization, global CDN
-- **Backend + Database** → [Railway](https://railway.app) — Python + PostgreSQL with pgvector
-
-*Deployment guide and live URL will be added after Phase 12 is complete.*
-
----
-
 ## 📜 License
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License — see [LICENSE](LICENSE).
 
 ---
 
@@ -464,7 +426,5 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 Built with ⚡ by **Bhumika Bahuguna**  
 B.Tech Computer Science & Engineering · Graphic Era Deemed to be University
-
-*QueryMind — Because everyone deserves to talk to their data.*
 
 </div>

@@ -63,8 +63,9 @@ function HistoryItem({
   entry: HistoryEntry;
   onRerun: (entry: HistoryEntry) => void;
 }) {
-  const stmtType = getStatementType(entry.generated_sql);
-  const preview = truncateSQL(entry.generated_sql);
+  const sqlText = entry.sql_text ?? entry.generated_sql ?? "";
+  const stmtType = getStatementType(sqlText);
+  const preview = truncateSQL(sqlText);
 
   return (
     <div
@@ -88,7 +89,7 @@ function HistoryItem({
         {/* SQL preview */}
         <p
           className="text-xs text-[var(--text-muted)] font-mono truncate"
-          title={entry.generated_sql}
+          title={sqlText}
         >
           {preview}
         </p>
@@ -159,16 +160,20 @@ export default function QueryHistory({
   onRerun,
 }: QueryHistoryProps) {
   const [search, setSearch] = useState("");
+  const safeEntries = useMemo(
+    () => (Array.isArray(entries) ? entries : []),
+    [entries]
+  );
 
   const filtered = useMemo(() => {
-    if (!search.trim()) return entries;
+    if (!search.trim()) return safeEntries;
     const q = search.toLowerCase();
-    return entries.filter(
+    return safeEntries.filter(
       (e) =>
         e.question?.toLowerCase().includes(q) ||
-        e.generated_sql.toLowerCase().includes(q)
+        (e.sql_text ?? e.generated_sql ?? "").toLowerCase().includes(q)
     );
-  }, [entries, search]);
+  }, [safeEntries, search]);
 
   /* ─── Loading ──────────────────────────────────────────────────────── */
 
@@ -191,7 +196,7 @@ export default function QueryHistory({
 
   /* ─── Empty ────────────────────────────────────────────────────────── */
 
-  if (entries.length === 0) {
+  if (safeEntries.length === 0) {
     return (
       <div className="px-4 py-10 text-center">
         <Inbox

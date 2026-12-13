@@ -38,7 +38,7 @@ deployment with `docker compose up --build`.
 - Depends on: backend (waits for health check)
 
 ### External Database
-- PostgreSQL hosted on Railway (no local DB container needed)
+- PostgreSQL hosted externally (e.g., Supabase, Neon, Railway, or local host PostgreSQL — no DB container in docker-compose.yml)
 - Connection string in backend/.env → DATABASE_URL
 
 ## Usage Commands
@@ -52,7 +52,6 @@ deployment with `docker compose up --build`.
 - Docker Engine: 29.3.1
 
 ## Why No Local PostgreSQL Container?
-The project uses Railway PostgreSQL (hosted), which is already configured
-and contains all tables + data. Running a local PostgreSQL would require
-re-running all migrations. Since Railway is free-tier and always accessible,
-a local DB container adds complexity with no benefit for this project.
+The project connects to an external PostgreSQL instance configured via `DATABASE_URL`
+in `backend/.env` (such as Supabase or a local PostgreSQL server). This keeps
+metadata and per-user demo schemas independent of Docker container lifecycles.

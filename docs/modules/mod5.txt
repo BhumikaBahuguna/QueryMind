@@ -4,9 +4,9 @@
 
 ## What This Module Does
 Provides a unified AI interface for converting natural language questions into SQL 
-queries. Supports three LLM providers (Gemini, Ollama, OpenAI) through a single 
+queries. Supports four LLM providers (Gemini, Ollama, OpenAI, and Grok) through a single 
 generate_sql() function. The active provider is selected via the LLM_PROVIDER env var.
-Also provides explain_sql() for generating plain-English explanations of SQL queries.
+Also provides explain_sql() for plain-English SQL explanations and call_llm() for chart insights.
 
 ## Files Created
 
@@ -58,6 +58,7 @@ The system prompt enforces:
 - LIMIT 100 default on SELECT queries
 - Proper JOIN syntax (no comma-separated tables)
 - Only uses columns from the provided schema — never guesses
+- In PostgreSQL, uses table_schema = current_schema() when listing tables (never hardcodes 'public')
 
 ## Environment Variables Introduced
 

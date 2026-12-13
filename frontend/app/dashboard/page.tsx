@@ -127,6 +127,9 @@ export default function DashboardPage() {
     try {
       const conns = await connectionsApi.list();
       setConnections(conns);
+      setActiveConnection((prev) =>
+        prev && !conns.some((c) => c.id === prev.id) ? null : prev
+      );
 
       // Show welcome if no connections and first time
       if (conns.length === 0 && !isDemoMode) {
@@ -294,13 +297,14 @@ export default function DashboardPage() {
             rows: demoResult.rows,
             row_count: demoResult.row_count,
             exec_time_ms: demoResult.exec_time_ms,
+            risk_level: demoResult.risk_level,
           };
         } else {
           result = await queryApi.execute(sql, activeConnection!.id);
         }
 
         setActiveResult(result);
-        setActiveRiskLevel("safe");
+        setActiveRiskLevel(result.risk_level || "safe");
         setActiveSql(sql);
         setDrawerOpen(true);
         success(`Query executed — ${result.row_count} rows · ${result.exec_time_ms}ms`);
@@ -361,10 +365,19 @@ export default function DashboardPage() {
     (entry: HistoryEntry) => {
       if (entry.question) {
         handleSubmit(entry.question);
+      } else {
+        const sqlText = entry.sql_text ?? entry.generated_sql;
+        if (sqlText && (activeConnection || isDemoMode)) {
+          if (entry.risk_level === "dangerous") {
+            handleDangerConfirm(sqlText);
+          } else {
+            handleExecute(sqlText);
+          }
+        }
       }
       setMobileTab("chat");
     },
-    [handleSubmit]
+    [handleSubmit, handleExecute, handleDangerConfirm, activeConnection, isDemoMode]
   );
 
   /* ─── Welcome modal dismiss ─────────────────────────────────────────── */
@@ -393,8 +406,11 @@ export default function DashboardPage() {
     : activeConnection?.name;
   const connectionType = isDemoMode
     ? "demo"
-    : activeConnection?.db_type;
-  const connectionReady = isDemoMode || activeConnection?.schema_cached;
+    : activeConnection?.dialect;
+  const connectionReady =
+    isDemoMode ||
+    (!!activeConnection &&
+      (schema.length > 0 || activeConnection.schema_cached !== false));
 
   return (
     <div className="h-screen flex flex-col overflow-hidden">

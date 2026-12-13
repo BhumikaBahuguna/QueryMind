@@ -54,8 +54,9 @@ Implements the entire Next.js frontend application with a custom, premium dark t
 
 ### Key Components
 - **QueryCard**: Embeds Monaco Editor (`@monaco-editor/react`) for read-only SQL rendering with a custom `querymind-dark` theme.
-- **RiskModal**: Provides a friction point for `DANGEROUS` queries, requiring the user to type `CONFIRM` to execute.
-- **ResultsTable**: Supports CSV/JSON downloads and handles large result sets via client-side pagination.
+- **RiskModal**: Provides a friction point for `dangerous` queries, requiring the user to type `CONFIRM` to execute.
+- **ResultsTable**: Supports CSV/JSON downloads, non-tabular DML/DDL affected-row summaries, client-side pagination, and Recharts visualization toggle.
+- **QueryHistory**: Displays and filters `sql_text` history entries with re-run support (routing `dangerous` queries through `RiskModal`).
 
 ## Tools & Libraries Used
 - **Next.js 16.2.9** (App Router)

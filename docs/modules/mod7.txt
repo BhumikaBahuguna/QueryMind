@@ -30,6 +30,9 @@ prevents oversized payload abuse.
 | POST /api/query/execute | 5/5 minutes        | User ID (JWT)  | Database abuse protection    |
 | POST /api/query/explain | 10/5 minutes       | User ID (JWT)  | LLM cost protection          |
 | POST /api/query/full    | 5/5 minutes        | User ID (JWT)  | LLM + DB abuse protection    |
+| POST /api/query/chart-insight | 5/5 minutes  | User ID (JWT)  | LLM cost protection          |
+| POST /api/demo/query    | 10/5 minutes       | User ID (JWT)  | Demo DB abuse protection     |
+| POST /api/demo/generate | 5/5 minutes        | User ID (JWT)  | LLM + Demo DB protection     |
 
 ## Security Headers Added
 

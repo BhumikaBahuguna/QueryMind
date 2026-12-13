@@ -20,7 +20,7 @@ export default function RegisterPage() {
   const [error, setError] = useState("");
 
   const canSubmit =
-    name.trim() && email.trim() && password.trim().length >= 6 && !loading;
+    name.trim() && email.trim() && password.trim().length >= 8 && !loading;
 
   const handleSubmit = useCallback(
     async (e: React.FormEvent) => {
@@ -151,7 +151,7 @@ export default function RegisterPage() {
                 type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Minimum 6 characters"
+                placeholder="Minimum 8 characters"
                 autoComplete="new-password"
                 className={[
                   "w-full pl-10 pr-10 py-2.5",
@@ -177,9 +177,9 @@ export default function RegisterPage() {
               </button>
             </div>
             {/* Password strength hint */}
-            {password.length > 0 && password.length < 6 && (
+            {password.length > 0 && password.length < 8 && (
               <p className="text-[10px] text-[var(--color-warning)] mt-1">
-                Password must be at least 6 characters
+                Password must be at least 8 characters
               </p>
             )}
           </div>

@@ -42,9 +42,9 @@ Employee-to-project mappings with roles (Frontend Developer, Tech Lead, etc.) an
 
 ## Schema Isolation Mechanism
 - Each user gets schema named: demo_user_{user_id}
-- Before query execution: SET search_path TO "demo_user_{id}"
-- PostgreSQL enforces schema boundaries
-- Users cannot reference tables outside their schema
+- Before query execution:
+  1. _validate_demo_isolation(sql, schema) inspects the sqlglot AST to enforce single-statement execution and block access to `public.*`, other `demo_user_*` schemas, `pg_*` system catalogs, `SET search_path`, and `information_schema` queries filtering `'public'`
+  2. SET search_path TO "demo_user_{id}" scopes unqualified table references to the user's demo schema
 - Fresh data on each setup/reset call
 
 ## Testing Performed

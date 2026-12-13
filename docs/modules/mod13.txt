@@ -81,5 +81,5 @@ Added Grok-3-mini as a fourth LLM provider option:
 - Set LLM_PROVIDER=grok and XAI_API_KEY in environment to use
 - Uses OpenAI-compatible API (base_url='https://api.x.ai/v1')
 - No new SDK required — reuses the existing openai package
-- Added _generate_with_grok() and grok branch in call_llm()
+- Added _generate_with_grok() and grok branches in explain_sql() and call_llm()
 - Added 'grok' to _PROVIDERS dispatch dict

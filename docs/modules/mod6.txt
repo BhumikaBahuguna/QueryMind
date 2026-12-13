@@ -40,6 +40,7 @@ executed SQL against the user's own database.
 ## Functions and Classes
 
 ### backend/services/query_service.py
+- _strip_leading_sql_comments(sql) — Strips leading -- and /* ... */ comments before parsing/classification
 - validate_sql(sql, dialect)      — Validates SQL syntax using sqlglot
 - assess_risk(sql)                — Classifies risk: safe/moderate/dangerous
 - execute_query(conn_id, sql, db) — Executes SQL against user's database

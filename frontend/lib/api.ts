@@ -88,29 +88,35 @@ export const authApi = {
 export interface Connection {
   id: number;
   name: string;
-  db_type: string;
-  host: string;
-  port: number;
-  database_name: string;
-  schema_cached: boolean;
+  dialect: string;
   created_at: string;
+  schema_cached?: boolean;
 }
 
 export interface ConnectionCreate {
   name: string;
-  db_type: string;
+  db_type?: string;
   connection_string: string;
 }
 
 export const connectionsApi = {
   list: async () => {
-    const { data } = await api.get<Connection[]>("/api/connections");
+    const { data } = await api.get<Connection[]>("/api/connections/");
     return data;
   },
 
   create: async (payload: ConnectionCreate) => {
-    const { data } = await api.post<Connection>("/api/connections", payload);
-    return data;
+    const { data } = await api.post<{
+      connection: Connection;
+      schema?: { tables_cached?: number; warning?: string };
+    }>("/api/connections/", {
+      name: payload.name,
+      connection_string: payload.connection_string,
+    });
+    return {
+      ...data.connection,
+      schema_cached: (data.schema?.tables_cached ?? 0) > 0,
+    };
   },
 
   test: async (connectionString: string) => {
@@ -148,6 +154,7 @@ export interface QueryResult {
   rows: Record<string, unknown>[];
   row_count: number;
   exec_time_ms: number;
+  risk_level?: string;
 }
 
 export interface GenerateResponse {
@@ -265,23 +272,24 @@ export const demoApi = {
 
 export interface HistoryEntry {
   id: number;
-  connection_id: number;
-  question: string;
-  generated_sql: string;
-  risk_level: string;
-  execution_status: string;
+  sql_text: string;
   row_count: number | null;
   exec_time_ms: number | null;
+  risk_level: string;
+  connection_name?: string;
   created_at: string;
+  question?: string;
+  generated_sql?: string;
+  execution_status?: string;
 }
 
 export const historyApi = {
   list: async (connectionId?: number) => {
     const params = connectionId ? `?connection_id=${connectionId}` : "";
-    const { data } = await api.get<HistoryEntry[]>(
-      `/api/history${params}`
-    );
-    return data;
+    const { data } = await api.get<
+      HistoryEntry[] | { history?: HistoryEntry[] }
+    >(`/api/history/${params}`);
+    return Array.isArray(data) ? data : (data.history ?? []);
   },
 
   get: async (historyId: number) => {

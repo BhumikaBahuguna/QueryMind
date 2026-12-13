@@ -180,8 +180,8 @@ export default function ConnectionManager({
   /* ─── Connection status ────────────────────────────────────────────── */
 
   const getStatus = (conn: Connection): "connected" | "stale" | "failed" => {
-    if (conn.schema_cached) return "connected";
-    return "stale";
+    if (conn.schema_cached === false) return "stale";
+    return "connected";
   };
 
   return (
@@ -276,7 +276,7 @@ export default function ConnectionManager({
                         {conn.name}
                       </p>
                       <p className="text-[10px] text-[var(--text-muted)] font-mono uppercase">
-                        {conn.db_type} · {conn.database_name}
+                        {conn.dialect}
                       </p>
                     </div>
 

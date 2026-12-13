@@ -1,0 +1,889 @@
+--- mod1.txt ---
+
+# Module 1 — Frontend Initialization
+# Phase: 1
+# Status: Complete
+
+## What This Module Does
+Initializes the Next.js 16 frontend project with React 19, TypeScript, Tailwind CSS v4, ESLint, 
+and the App Router. Installs the npm dependencies for the full frontend 
+feature set including Monaco Editor (SQL syntax highlighting), axios (HTTP client), 
+lucide-react (icons), recharts (charts), and next-auth (reserved for future OAuth, currently unused).
+
+## Files Created
+
+### New Files:
+- frontend/                          — Next.js 16 project root (created by create-next-app)
+- frontend/package.json              — npm dependencies and scripts
+- frontend/tsconfig.json             — TypeScript configuration
+- frontend/next.config.ts            — Next.js configuration
+- frontend/postcss.config.mjs        — PostCSS configuration (Tailwind)
+- frontend/eslint.config.mjs         — ESLint configuration
+- frontend/app/layout.tsx            — Root layout component (auto-generated)
+- frontend/app/page.tsx              — Home page (auto-generated, will be replaced in Phase 10)
+- frontend/app/globals.css           — Global styles with Tailwind directives
+- frontend/.env.local.example        — Frontend environment variable template
+
+### Files Modified:
+- README.md                          — Updated build progress table (Phase 1 complete)
+
+## Dependencies Installed (npm)
+
+| Package               | Purpose                                              |
+|-----------------------|------------------------------------------------------|
+| next 16.x             | React framework with App Router and SSR              |
+| react 19.x            | UI library                                           |
+| react-dom 19.x        | React DOM renderer                                   |
+| typescript 5.x        | Type safety                                          |
+| tailwindcss 4.x       | Utility-first CSS framework                          |
+| @monaco-editor/react  | Browser-embedded SQL editor with syntax highlighting |
+| axios                 | HTTP client for backend API calls                    |
+| next-auth             | Auth framework (reserved for future Google OAuth)    |
+| lucide-react          | SVG icon library                                     |
+| recharts              | Charting library (reserved for future features)      |
+
+## Environment Variables Introduced
+
+| Variable              | Required Now? | Description                                   |
+|-----------------------|---------------|-----------------------------------------------|
+| NEXT_PUBLIC_API_URL   | No (Phase 10) | Backend API URL (default: http://localhost:8000) |
+| NEXTAUTH_URL          | No (skipped)  | NextAuth callback URL                         |
+| NEXTAUTH_SECRET       | No (skipped)  | NextAuth session encryption secret            |
+| GOOGLE_CLIENT_ID      | No (skipped)  | Google OAuth Client ID                        |
+| GOOGLE_CLIENT_SECRET  | No (skipped)  | Google OAuth Client Secret                    |
+
+## How to Test This Module
+
+1. Open PowerShell and navigate to the frontend directory:
+   cd c:\Users\bhumi\OneDrive\Documents\GitHub\QueryMind\frontend
+
+2. Start the development server:
+   npm run dev
+
+3. Open http://localhost:3000 in your browser
+
+4. You should see the default Next.js welcome page with the Next.js logo
+
+5. Press Ctrl+C in the terminal to stop the dev server
+
+## Decisions Made
+- Google OAuth SKIPPED for initial setup — will use email/password + JWT (Phase 3)
+- No .env.local file needed until Phase 10
+- next-auth installed but not configured — reserved for future Google OAuth integration
+- Monaco Editor installed but not imported yet — will be used in Phase 10 (QueryCard component)
+
+## Windows-Specific Notes
+- Used npx create-next-app on Windows PowerShell — works identically to Mac/Linux
+- npm commands are the same on all platforms
+- Dev server runs on http://localhost:3000 (same on all platforms)
+
+--- mod2.txt ---
+
+# Module 2 — Database Setup (PostgreSQL Metadata DB)
+# Phase: 2
+# Status: Complete
+
+## What This Module Does
+Sets up the PostgreSQL metadata database (supports hosted PostgreSQL such as Supabase/Railway/Neon or local PostgreSQL).
+Creates all 5 application tables (users, user_connections, schema_cache, query_history,
+audit_log) and performance indexes. Creates the backend database connection utility
+using asyncpg with an async connection pool.
+
+## Tables Created (PostgreSQL Metadata DB)
+
+| Table             | Purpose                                                    |
+|-------------------|------------------------------------------------------------|
+| users             | User accounts — email, bcrypt password hash, role, name    |
+| user_connections  | Encrypted database connection strings per user             |
+| schema_cache      | Cached table/column structure (JSONB) per connection       |
+| query_history     | SQL text, row count, exec time, risk level per query       |
+| audit_log         | Security audit trail — hashed user_id, hashed query text   |
+
+Note: An optional `embedding vector(768)` column / `pgvector` HNSW index was originally
+planned for RAG schema filtering, but is not used in the current codebase. All 5 core
+tables work on standard PostgreSQL without requiring the `pgvector` extension.
+
+## Files Created
+
+### New Files:
+- backend/utils/database.py       — Async connection pool manager (asyncpg, 2-10 connections)
+- backend/utils/__init__.py       — Python package init for utils
+- backend/routers/__init__.py     — Python package init for routers
+- backend/services/__init__.py    — Python package init for services
+- backend/models/__init__.py      — Python package init for models
+- backend/.env                    — Real environment variables (NOT committed to Git)
+- docs/modules/mod2.txt           — This file
+
+### Files Modified:
+- README.md                       — Updated build progress (Phase 2 complete)
+
+## Functions and Classes
+
+### backend/utils/database.py
+- get_pool()      — Returns or creates the global asyncpg connection pool (singleton)
+- get_db()        — FastAPI dependency that yields a connection from the pool
+- close_pool()    — Gracefully closes the connection pool on app shutdown
+
+## Environment Variables Introduced
+
+| Variable      | Required | Description                                    | Example Value                                          |
+|---------------|----------|------------------------------------------------|--------------------------------------------------------|
+| DATABASE_URL  | Yes      | PostgreSQL metadata database connection string | postgresql://postgres:xxx@host:5432/postgres           |
+
+## How to Test This Module
+
+1. Confirm all tables exist by running this SQL in your PostgreSQL console:
+   SELECT table_name FROM information_schema.tables 
+   WHERE table_schema = 'public' ORDER BY table_name;
+
+   Expected result: audit_log, query_history, schema_cache, user_connections, users
+
+2. Confirm backend/.env has DATABASE_URL set with your PostgreSQL connection string
+
+## Windows-Specific Notes
+- Railway SQL console works in any browser on any OS — no Windows-specific issues
+- backend/.env uses forward slashes in the connection URL (standard URL format)
+- Copied .env.example to backend/.env using: copy .env.example backend\.env
+
+--- mod3.txt ---
+
+# Module 3 — Authentication (JWT + bcrypt)
+# Phase: 3
+# Status: Complete
+
+## What This Module Does
+Implements email/password authentication using bcrypt for secure password hashing and 
+JWT for session management. Exposes a FastAPI router with endpoints for user registration,
+login, and fetching the current authenticated user's profile. Creates the core dependency
+(`get_current_user`) used to protect subsequent API routes.
+
+## Files Created
+
+### New Files:
+- backend/utils/security.py       — Password hashing (bcrypt) & JWT handling
+- backend/routers/auth.py         — Registration and login endpoints
+- backend/main.py                 — Minimal FastAPI entry point for testing auth
+- backend/requirements.txt        — Frozen Python dependencies
+- docs/modules/mod3.txt           — This documentation file
+
+### Files Modified:
+- README.md                       — Updated build progress (Phase 3 complete)
+- docs/api_reference.md           — Documented the new Auth endpoints
+- backend/.env                    — Added JWT_SECRET and token expirations
+
+## Endpoints Created
+- POST /api/auth/register
+- POST /api/auth/login
+- GET  /api/auth/me
+
+## Dependencies Added (backend)
+- fastapi, uvicorn[standard]      — Web framework and ASGI server
+- python-jose[cryptography]       — JWT token generation and decoding
+- passlib[bcrypt]                 — Secure password hashing
+- asyncpg                         — High-performance PostgreSQL driver
+- python-multipart                — Form data parsing (OAuth2PasswordRequestForm)
+- python-dotenv                   — Loading environment variables
+- email-validator                 — Pydantic EmailStr validation
+
+## Environment Variables Introduced
+
+| Variable                      | Required | Description                                    |
+|-------------------------------|----------|------------------------------------------------|
+| JWT_SECRET                    | Yes      | Secret key used to sign JSON Web Tokens        |
+| JWT_ALGORITHM                 | Yes      | Signing algorithm (default: HS256)             |
+| ACCESS_TOKEN_EXPIRE_MINUTES   | Yes      | Short-lived token lifespan (default: 15)       |
+| REFRESH_TOKEN_EXPIRE_DAYS     | Yes      | Long-lived token lifespan (default: 7)         |
+
+## Testing Performed
+1. Verified Python virtual environment activation
+2. Successfully installed 16+ packages via pip
+3. Started FastAPI development server (uvicorn)
+4. Hit /health endpoint to verify server is running
+5. Hit POST /api/auth/register with a test user to verify DB insertion and JWT creation
+
+## Windows-Specific Notes
+- Used `venv\Scripts\activate` to activate the virtual environment instead of `source`
+- Used `venv\Scripts\uvicorn.exe` and `venv\Scripts\pip.exe` to run commands without needing full activation
+- Encountered a Pydantic `email-validator` missing dependency, installed it and updated requirements.txt
+- Used PowerShell `Invoke-RestMethod` to simulate HTTP requests for testing.
+
+--- mod4.txt ---
+
+# Module 4 — Database Connection Management
+# Phase: 4
+# Status: Complete
+
+## What This Module Does
+Allows users to securely save, test, and manage database connection strings.
+Connection strings are encrypted with AES-256 (Fernet) before storage — the 
+plain-text version only exists in memory during connection testing and schema 
+extraction. Schema structure (tables, columns, keys) is extracted from 
+information_schema and cached for use by the AI query generator.
+
+## Files Created
+
+### New Files:
+- backend/utils/encryption.py         — AES-256 Fernet encrypt/decrypt utilities
+- backend/services/schema_service.py   — Test connection, extract schema, cache schema
+- backend/routers/connections.py       — Connection CRUD endpoints (6 endpoints)
+- docs/modules/mod4.txt               — This documentation file
+
+### Files Modified:
+- backend/main.py                     — Registered connections router
+- README.md                           — Updated build progress (Phase 4 complete)
+- docs/api_reference.md               — Documented connection endpoints
+
+## Functions and Classes
+
+### backend/utils/encryption.py
+- _get_fernet()                  — Creates Fernet instance from ENCRYPTION_KEY env var
+- encrypt_connection_string(s)   — Encrypts a plain-text connection string for storage
+- decrypt_connection_string(s)   — Decrypts a stored ciphertext back to plain-text
+
+### backend/services/schema_service.py
+- test_connection(conn_str)      — Tests if a connection string is valid (5s timeout)
+- extract_schema(conn_str)       — Extracts table/column structure from information_schema
+- _extract_postgresql_schema()   — PostgreSQL-specific schema extraction
+- _extract_mysql_schema()        — MySQL-specific schema extraction
+- cache_schema(conn_id, tables, db) — Caches extracted schema in metadata DB
+
+### backend/routers/connections.py
+- test_db_connection()           — POST /api/connections/test
+- save_connection()              — POST /api/connections/
+- list_connections()             — GET /api/connections/
+- get_schema()                   — GET /api/connections/{id}/schema
+- refresh_schema()               — POST /api/connections/{id}/refresh
+- delete_connection()            — DELETE /api/connections/{id}
+
+## Endpoints Created
+- POST   /api/connections/test          — Test connection without saving
+- POST   /api/connections/              — Save connection (encrypt + extract schema)
+- GET    /api/connections/              — List user's saved connections
+- GET    /api/connections/{id}/schema   — Get cached schema for a connection
+- POST   /api/connections/{id}/refresh  — Re-extract and refresh cached schema
+- DELETE /api/connections/{id}          — Delete a saved connection
+
+## Environment Variables Introduced
+
+| Variable        | Required | Description                                           |
+|-----------------|----------|-------------------------------------------------------|
+| ENCRYPTION_KEY  | Yes      | AES-256 Fernet key for connection string encryption.  |
+|                 |          | Generate ONCE. Never change. Loss = unrecoverable.    |
+
+## Testing Performed
+1. Started FastAPI server with connections router registered
+2. Logged in with test user — received JWT token
+3. Saved a real PostgreSQL connection (Railway DB) with authentication
+4. Verified: connection encrypted, 5 tables cached (schema extraction working)
+5. Verified connection string is NOT returned in any API response
+
+## Security Properties Verified
+- Connection string encrypted with AES-256 before database storage
+- Plain-text connection string only exists in memory during active operations
+- Schema extraction reads ONLY information_schema — never user data
+- All endpoints require JWT authentication
+- Connection ownership enforced via user_id WHERE clause
+
+## Windows-Specific Notes
+- Used venv\Scripts\uvicorn.exe to run the server
+- Generated ENCRYPTION_KEY using venv\Scripts\python.exe (not system Python)
+- PowerShell Invoke-RestMethod used for API testing
+
+--- mod5.txt ---
+
+# Module 5 — AI Service Layer
+# Phase: 5
+# Status: Complete
+
+## What This Module Does
+Provides a unified AI interface for converting natural language questions into SQL 
+queries. Supports four LLM providers (Gemini, Ollama, OpenAI, and Grok) through a single 
+generate_sql() function. The active provider is selected via the LLM_PROVIDER env var.
+Also provides explain_sql() for plain-English SQL explanations and call_llm() for chart insights.
+
+## Files Created
+
+### New Files:
+- backend/services/ai_service.py   — Unified LLM interface (3 providers)
+- docs/modules/mod5.txt            — This documentation file
+
+### Files Modified:
+- backend/requirements.txt         — Added google-genai, tenacity
+- README.md                        — Updated build progress (Phase 5 complete)
+
+## Functions and Classes
+
+### backend/services/ai_service.py
+
+#### Core Functions:
+- generate_sql(question, schema_tables, dialect, provider)
+    → Main entry point for NL-to-SQL conversion
+    → Returns: {sql, explanation, risk_level, suggestions, provider_used}
+
+- explain_sql(sql, dialect, provider)
+    → Generates plain-English explanation of a SQL query
+    → Returns: explanation string
+
+#### Internal Functions:
+- _build_schema_context(schema_tables)  — Formats schema for LLM prompt
+- _build_user_prompt(question, schema_tables, dialect)  — Builds full prompt
+- _parse_llm_response(raw_text)  — Extracts JSON from LLM response (handles markdown wrapping)
+- _generate_with_gemini(q, s, d)  — Google Gemini 2.5 Flash Lite provider
+- _generate_with_ollama(q, s, d)  — Local Ollama provider
+- _generate_with_openai(q, s, d)  — OpenAI GPT-4o-mini provider
+
+## LLM Provider Architecture
+
+| Provider | SDK                | Default Model          | Cost     |
+|----------|--------------------|------------------------|----------|
+| gemini   | google-genai       | gemini-2.5-flash-lite  | Free     |
+| ollama   | httpx (HTTP API)   | llama3                 | Free     |
+| openai   | openai             | gpt-4o-mini            | Paid     |
+
+Provider selection: LLM_PROVIDER env var (default: gemini)
+Override per-request: provider parameter in generate_sql()
+
+## System Prompt Design
+The system prompt enforces:
+- JSON response format: {sql, explanation, risk_level, suggestions}
+- Risk classification: safe / moderate / dangerous
+- No SELECT * — always list specific columns
+- LIMIT 100 default on SELECT queries
+- Proper JOIN syntax (no comma-separated tables)
+- Only uses columns from the provided schema — never guesses
+- In PostgreSQL, uses table_schema = current_schema() when listing tables (never hardcodes 'public')
+
+## Environment Variables Introduced
+
+| Variable        | Required | Description                                    |
+|-----------------|----------|------------------------------------------------|
+| LLM_PROVIDER    | No       | Active provider: gemini, ollama, or openai     |
+| GEMINI_API_KEY  | Yes*     | Google Gemini API key (* if using gemini)      |
+| GEMINI_MODEL    | No       | Override model name (default: gemini-2.5-flash-lite) |
+| OLLAMA_BASE_URL | No       | Ollama server URL (default: http://localhost:11434) |
+| OLLAMA_MODEL    | No       | Ollama model name (default: llama3)            |
+| OPENAI_API_KEY  | Yes*     | OpenAI API key (* if using openai)             |
+| OPENAI_MODEL    | No       | OpenAI model name (default: gpt-4o-mini)       |
+
+## Dependencies Added
+- google-genai  — New Google Gemini SDK (replaces deprecated google-generativeai)
+- tenacity      — Retry logic (dependency of google-genai)
+
+## Testing Performed
+1. Created test_ai.py with sample schema and natural language question
+2. Ran against Gemini API with real API key
+3. Verified correct SQL generation (JOIN, GROUP BY, HAVING)
+4. Verified explanation, risk_level, and suggestions fields populated
+5. Confirmed JSON parsing handles markdown-wrapped responses
+
+## Issues Encountered and Resolved
+- google.generativeai package deprecated → migrated to google.genai
+- gemini-1.5-flash model not found → switched to gemini-2.5-flash-lite
+- gemini-2.0-flash quota exhausted (limit: 0) → gemini-2.5-flash-lite has better free quota
+
+## Security Properties
+- LLM only sees schema structure (table names, column names, types, keys)
+- LLM NEVER sees actual data rows
+- API keys stored in .env (gitignored), never in source code
+- Risk level classification helps prevent accidental destructive operations
+
+## Phase 13b Addition: Grok (xAI) Provider
+In Phase 13b, Grok (xAI) was added as a fourth LLM provider.
+Set `LLM_PROVIDER=grok` and `XAI_API_KEY` in the environment to use it.
+Uses the OpenAI-compatible API — no new SDK was required.
+
+--- mod6.txt ---
+
+# Module 6 — Core Query Flow
+# Phase: 6
+# Status: Complete
+
+## What This Module Does
+Implements the complete query lifecycle pipeline:
+    Natural Language Question → AI SQL Generation → Syntax Validation (sqlglot)
+    → Risk Assessment → Safe Execution → History & Audit Logging → Results
+
+This is the core value of QueryMind — converting plain English into validated,
+executed SQL against the user's own database.
+
+## Files Created
+
+### New Files:
+- backend/services/query_service.py  — SQL validation, execution, history/audit logging
+- backend/routers/query.py           — Query generation, validation, execution, explanation
+- backend/routers/history.py         — Query history listing, retrieval, deletion
+- docs/modules/mod6.txt              — This documentation file
+
+### Files Modified:
+- backend/main.py                    — Registered query and history routers
+- README.md                          — Updated build progress (Phase 6 complete)
+- docs/api_reference.md              — Documented query and history endpoints
+
+## Endpoints Created
+
+### Query Endpoints (/api/query)
+- POST /api/query/generate    — Generate SQL from natural language (AI only, no execution)
+- POST /api/query/validate    — Validate SQL syntax without executing
+- POST /api/query/execute     — Execute SQL against user's database (with history logging)
+- POST /api/query/explain     — Get plain-English explanation of a SQL query
+- POST /api/query/full        — Full pipeline: generate → validate → auto-execute → log
+
+### History Endpoints (/api/history)
+- GET    /api/history/        — List query history (paginated, filterable by connection_id)
+- GET    /api/history/{id}    — Get a specific history entry
+- DELETE /api/history/{id}    — Delete a specific history entry
+
+## Functions and Classes
+
+### backend/services/query_service.py
+- _strip_leading_sql_comments(sql) — Strips leading -- and /* ... */ comments before parsing/classification
+- validate_sql(sql, dialect)      — Validates SQL syntax using sqlglot
+- assess_risk(sql)                — Classifies risk: safe/moderate/dangerous
+- execute_query(conn_id, sql, db) — Executes SQL against user's database
+- _execute_postgresql(conn, sql)  — PostgreSQL-specific execution
+- _execute_mysql(conn, sql)       — MySQL-specific execution
+- _serialize_value(value)         — Converts DB values to JSON-serializable types
+- log_query_history(...)          — Logs SQL text + metadata to history (never results)
+- log_audit(...)                  — Logs hashed user_id + query to audit trail
+
+### backend/routers/query.py
+- generate_query()                — POST /api/query/generate
+- validate_query()                — POST /api/query/validate
+- execute_query_endpoint()        — POST /api/query/execute
+- explain_query()                 — POST /api/query/explain
+- full_pipeline()                 — POST /api/query/full
+
+### backend/routers/history.py
+- list_history()                  — GET /api/history/
+- get_history_entry()             — GET /api/history/{id}
+- delete_history_entry()          — DELETE /api/history/{id}
+
+## Full Pipeline Flow (/api/query/full)
+
+1. User sends: {question, connection_id, auto_execute}
+2. Server fetches cached schema for the connection
+3. AI (Gemini) generates SQL from question + schema
+4. sqlglot validates the generated SQL syntax
+5. Risk level is assessed (safe/moderate/dangerous)
+6. If auto_execute=true AND risk=safe → executes automatically
+7. Logs to query_history (SQL text + metadata, never result rows)
+8. Logs to audit_log (hashed user_id + hashed query for compliance)
+9. Returns: sql, explanation, risk_level, validation, results, suggestions
+
+## Security Properties
+- SQL validated by sqlglot before execution
+- 30-second query timeout prevents runaway operations
+- 500-row result limit prevents memory exhaustion
+- Result rows returned to client but NEVER stored in database
+- History stores only: sql_text, row_count, exec_time_ms, risk_level
+- Audit log stores HASHED user_id and query text (not plaintext)
+- Risk classification warns users before destructive operations
+- Connection ownership verified on every request
+
+## Testing Performed
+1. Started server with all routers registered (auth, connections, query, history)
+2. Logged in as test user → received JWT token
+3. Hit POST /api/query/full with:
+   - question: "Show me all users with their email addresses"
+   - connection_id: 1
+   - auto_execute: true
+4. Verified: AI generated correct SQL, sqlglot validated, executed, returned results
+5. Confirmed history_id=1 was created in query_history table
+
+--- mod7.txt ---
+
+# Module 7 — Rate Limiting & Security Hardening
+# Phase: 7
+# Status: Complete
+
+## What This Module Does
+Adds per-user rate limiting via slowapi and security hardening middleware to the 
+FastAPI backend. Rate limits protect against API abuse and brute-force attacks.
+Security headers prevent common web vulnerabilities. A request size limiter 
+prevents oversized payload abuse.
+
+## Files Created
+
+### New Files:
+- backend/utils/rate_limiter.py    — slowapi limiter config with JWT-based user keying
+- docs/modules/mod7.txt            — This documentation file
+
+### Files Modified:
+- backend/main.py                  — Integrated slowapi, security headers, request size limiter
+- backend/routers/query.py         — Added rate limits to generate, execute, explain, full
+- backend/routers/auth.py          — Added rate limits to register and login
+- README.md                        — Updated build progress (Phase 7 complete)
+
+## Rate Limits Applied
+
+| Endpoint                | Limit             | Key            | Purpose                      |
+|-------------------------|--------------------|----------------|------------------------------|
+| POST /api/auth/register | 5/minute           | IP address     | Prevent spam account creation |
+| POST /api/auth/login    | 10/minute          | IP address     | Brute-force protection       |
+| POST /api/query/generate| 5/5 minutes        | User ID (JWT)  | LLM cost protection          |
+| POST /api/query/execute | 5/5 minutes        | User ID (JWT)  | Database abuse protection    |
+| POST /api/query/explain | 10/5 minutes       | User ID (JWT)  | LLM cost protection          |
+| POST /api/query/full    | 5/5 minutes        | User ID (JWT)  | LLM + DB abuse protection    |
+| POST /api/query/chart-insight | 5/5 minutes  | User ID (JWT)  | LLM cost protection          |
+| POST /api/demo/query    | 10/5 minutes       | User ID (JWT)  | Demo DB abuse protection     |
+| POST /api/demo/generate | 5/5 minutes        | User ID (JWT)  | LLM + Demo DB protection     |
+
+## Security Headers Added
+
+| Header                   | Value                             | Purpose                        |
+|--------------------------|-----------------------------------|--------------------------------|
+| X-Content-Type-Options   | nosniff                           | Prevents MIME-type sniffing    |
+| X-Frame-Options          | DENY                              | Prevents clickjacking          |
+| X-XSS-Protection         | 1; mode=block                     | Legacy XSS protection         |
+| Referrer-Policy          | strict-origin-when-cross-origin   | Limits referrer information    |
+| Cache-Control            | no-store                          | Prevents API response caching  |
+
+## Request Size Limit
+- Maximum request body: 1 MB (1,048,576 bytes)
+- Returns HTTP 413 if exceeded
+- Normal QueryMind requests are well under this limit
+
+## Functions and Classes
+
+### backend/utils/rate_limiter.py
+- _get_user_id_from_request(request)  — Extracts user ID from JWT for per-user limiting
+- limiter                              — Singleton Limiter instance used by all routers
+
+## Architecture Notes
+- Rate limiting is per-user (via JWT), NOT per-IP
+  → Correct behavior behind proxies, load balancers, shared IPs
+  → Falls back to IP for unauthenticated endpoints (register, login)
+- slowapi uses in-memory storage by default (resets on server restart)
+  → For production, can be upgraded to Redis-backed storage
+- Security headers are applied via middleware (every response)
+- Request size check happens before routing (rejects early)
+
+## Testing Performed
+1. Started server with rate limiter, security headers, and size limiter
+2. Verified /health endpoint responds with status 200
+3. Confirmed no import errors or middleware conflicts
+
+--- mod8.txt ---
+
+# Module 8 — Schema-Per-User Isolation (Demo Database)
+# Phase: 8
+# Status: Complete
+
+## What This Module Does
+Provides a sandboxed demo database so users can try QueryMind without connecting
+their own database. Each user gets an isolated PostgreSQL schema (demo_user_{id})
+with 4 pre-populated sample tables. Schemas are fully isolated — users cannot see
+or modify other users' demo data.
+
+## Files Created
+
+### New Files:
+- backend/services/demo_service.py  — Schema creation, data population, isolated execution
+- backend/routers/demo.py           — Demo database API endpoints (5 endpoints)
+- docs/modules/mod8.txt             — This documentation file
+
+### Files Modified:
+- backend/main.py                   — Registered demo router
+- README.md                         — Updated build progress (Phase 8 complete)
+
+## Sample Data Created Per User
+
+### departments (5 rows)
+Engineering, Marketing, Sales, Human Resources, Finance
+
+### employees (12 rows)
+Realistic names, salaries ($72k-$115k), hire dates, emails, department assignments
+
+### projects (7 rows)
+Website Redesign, Mobile App v2, Q2 Marketing Campaign, Sales Dashboard, etc.
+
+### assignments (13 rows)
+Employee-to-project mappings with roles (Frontend Developer, Tech Lead, etc.) and hours
+
+## Endpoints Created
+- POST   /api/demo/setup      — Create demo schema with sample data
+- GET    /api/demo/schema     — Get demo schema structure
+- POST   /api/demo/query      — Execute SQL against demo (10/5min rate limit)
+- POST   /api/demo/generate   — AI generate + execute against demo (5/5min rate limit)
+- DELETE /api/demo/reset      — Drop and recreate demo schema
+
+## Schema Isolation Mechanism
+- Each user gets schema named: demo_user_{user_id}
+- Before query execution:
+  1. _validate_demo_isolation(sql, schema) inspects the sqlglot AST to enforce single-statement execution and block access to `public.*`, other `demo_user_*` schemas, `pg_*` system catalogs, `SET search_path`, and `information_schema` queries filtering `'public'`
+  2. SET search_path TO "demo_user_{id}" scopes unqualified table references to the user's demo schema
+- Fresh data on each setup/reset call
+
+## Testing Performed
+1. Created demo schema for user 1 → 4 tables, 37 rows
+2. Generated AI query: "Show me top 3 highest paid employees with department names"
+3. Gemini generated correct JOIN + ORDER BY + LIMIT SQL
+4. Executed in demo schema → returned Jack Davis, Eva Martinez, Bob Smith (all Engineering)
+5. Confirmed schema isolation (no access to metadata tables)
+
+--- mod9.txt ---
+
+# Module 9 — Docker Compose & Local Deployment
+# Phase: 9
+# Status: Complete
+
+## What This Module Does
+Containerizes both backend (FastAPI) and frontend (Next.js) with Docker,
+and orchestrates them via docker-compose.yml. Enables one-command local
+deployment with `docker compose up --build`.
+
+## Files Created
+
+### New Files:
+- backend/Dockerfile               — Python 3.11 slim, installs deps, runs uvicorn
+- backend/.dockerignore             — Excludes venv, __pycache__, .env, test files
+- frontend/Dockerfile              — Multi-stage Node 20 Alpine build (deps → build → run)
+- frontend/.dockerignore           — Excludes node_modules, .next, .env.local
+- docker-compose.yml               — Orchestrates backend + frontend services
+- docs/modules/mod9.txt            — This documentation file
+
+### Files Modified:
+- README.md                        — Updated build progress (Phase 9 complete)
+
+## Architecture
+
+### Backend Container (querymind-backend)
+- Base: python:3.11-slim
+- System deps: gcc, libpq-dev (for asyncpg, cryptography)
+- Port: 8000
+- Health check: GET /health every 30s
+- Env: loaded from backend/.env via env_file
+
+### Frontend Container (querymind-frontend)
+- Base: node:20-alpine (multi-stage)
+- Stage 1 (deps): npm ci
+- Stage 2 (builder): npm run build
+- Stage 3 (runner): minimal production image
+- Port: 3000
+- Depends on: backend (waits for health check)
+
+### External Database
+- PostgreSQL hosted externally (e.g., Supabase, Neon, Railway, or local host PostgreSQL — no DB container in docker-compose.yml)
+- Connection string in backend/.env → DATABASE_URL
+
+## Usage Commands
+- `docker compose up --build`        → Build and start all services
+- `docker compose up -d`             → Start in detached (background) mode
+- `docker compose down`              → Stop all services
+- `docker compose logs -f backend`   → Follow backend logs
+- `docker compose logs -f frontend`  → Follow frontend logs
+
+## Docker Version
+- Docker Engine: 29.3.1
+
+## Why No Local PostgreSQL Container?
+The project connects to an external PostgreSQL instance configured via `DATABASE_URL`
+in `backend/.env` (such as Supabase or a local PostgreSQL server). This keeps
+metadata and per-user demo schemas independent of Docker container lifecycles.
+
+--- mod10.txt ---
+
+# Module 10 — Frontend Components
+# Phase: 10
+# Status: Complete
+
+## What This Module Does
+Implements the entire Next.js frontend application with a custom, premium dark theme design system built using Tailwind CSS v4. Replaces the need for external component libraries by building all UI primitives and layout components from scratch, ensuring a cohesive look and feel while adhering to strict security and design requirements.
+
+## Files Created
+
+### New Files:
+- frontend/app/providers.tsx — Context provider wrapper for Auth and Toast
+- frontend/app/page.tsx — Premium landing page
+- frontend/app/login/page.tsx — Login page
+- frontend/app/register/page.tsx — Registration page
+- frontend/app/dashboard/page.tsx — Main application dashboard
+- frontend/components/chat/ChatInput.tsx — Chat input with rate limiting
+- frontend/components/chat/ChatMessage.tsx — Chat message bubble layout
+- frontend/components/chat/QueryCard.tsx — SQL Monaco editor display
+- frontend/components/chat/RiskModal.tsx — Confirmation modal for dangerous queries
+- frontend/components/database/ConnectionManager.tsx — DB connection UI
+- frontend/components/database/SchemaBrowser.tsx — Schema tree view UI
+- frontend/components/history/QueryHistory.tsx — Query history list
+- frontend/components/layout/MobileNav.tsx — Bottom mobile navigation
+- frontend/components/layout/Navbar.tsx — Top navigation bar
+- frontend/components/layout/Sidebar.tsx — Desktop sidebar navigation
+- frontend/components/results/ResultsTable.tsx — Query results data table
+- frontend/components/ui/Badge.tsx — Status badges
+- frontend/components/ui/Button.tsx — Button primitives
+- frontend/components/ui/Modal.tsx — Accessible modal dialog
+- frontend/components/ui/Skeleton.tsx — Loading skeletons
+- frontend/components/ui/Toast.tsx — Toast notification context & UI
+- frontend/components/ui/Tooltip.tsx — Hover tooltips
+- frontend/lib/api.ts — Typed Axios API client
+- frontend/lib/auth-context.tsx — Authentication context and hook
+- docs/modules/mod10.txt — This documentation file
+
+### Files Modified:
+- frontend/app/globals.css — Complete CSS variable and Tailwind theme configuration
+- frontend/app/layout.tsx — Root layout using Providers and Geist fonts
+- README.md — Updated build progress (Phase 10 complete)
+
+## Architecture
+
+### Design System
+- Dark mode primary using specific color tokens (Background: `#0a0a0f`, Surface: `#111118`)
+- Accent color: Electric Teal (`#00d4aa`)
+- Font: Geist Sans & Geist Mono
+- Custom keyframe animations (fade-in, slide-up, pulse-critical)
+
+### Data Flow
+- AuthContext manages JWT storage (localStorage) and auth state across the app.
+- `lib/api.ts` implements an Axios interceptor to automatically attach the JWT and handle 401 redirects.
+- Dashboard orchestrates state between schema browser, chat interface, and results drawer.
+
+### Key Components
+- **QueryCard**: Embeds Monaco Editor (`@monaco-editor/react`) for read-only SQL rendering with a custom `querymind-dark` theme.
+- **RiskModal**: Provides a friction point for `dangerous` queries, requiring the user to type `CONFIRM` to execute.
+- **ResultsTable**: Supports CSV/JSON downloads, non-tabular DML/DDL affected-row summaries, client-side pagination, and Recharts visualization toggle.
+- **QueryHistory**: Displays and filters `sql_text` history entries with re-run support (routing `dangerous` queries through `RiskModal`).
+
+## Tools & Libraries Used
+- **Next.js 16.2.9** (App Router)
+- **Tailwind CSS v4**
+- **Lucide-React** (Icons)
+- **Monaco Editor**
+- **Axios** (API Client)
+
+--- mod11.txt ---
+
+# Module 11: Tests
+
+This module establishes the comprehensive testing infrastructure for both the backend and frontend of QueryMind, ensuring robustness and preventing regressions.
+
+## Backend Tests (pytest)
+
+The backend test suite is built with `pytest` and `httpx` (for async testing). It features a completely isolated, offline test environment.
+
+### Key Infrastructure (`tests/conftest.py`)
+- **`MockDBConnection`**: Simulates `asyncpg` connection pool behavior.
+- **`MockRecord`**: Simulates `asyncpg.Record` object with dictionary and attribute access.
+- **Dependency Overrides**: Replaces the FastAPI `get_db` dependency with the mocked connection.
+- **Environment Isolation**: Hardcodes test secrets and URLs *before* app initialization to prevent accidental production interference.
+
+### Test Suites
+- **Auth (`test_auth.py`)**: Covers JWT decoding, hashing validation, register, and login endpoints.
+- **Connections (`test_connections.py`)**: Tests CRUD operations and schema-per-user multi-tenant isolation.
+- **Encryption (`test_encryption.py`)**: Tests AES-256 Fernet round-trip, IV randomness, and key validation.
+- **Rate Limits (`test_rate_limit.py`)**: Verifies slowapi configuration string ("5/5minutes").
+- **Query & Validation (`test_query.py`, `test_validation.py`)**: Tests `sqlglot` parsing, statement type detection, comment-aware risk assessment logic, `_validate_demo_isolation()` schema boundary enforcement, chart insights, and the core AI generation flow (using a mocked AI service). — **69 backend tests total.**
+
+**Running Backend Tests:**
+```powershell
+cd backend
+.\venv\Scripts\python -m pytest tests/ -v
+```
+
+## Frontend Tests (Jest + React Testing Library)
+
+The frontend test suite uses Jest with the `jsdom` environment.
+
+### Key Infrastructure
+- **`jest.config.ts`**: Configured with `next/jest` for built-in Next.js support.
+- **`jest.setup.ts`**:
+  - Global `Monaco Editor` mock: Replaces the real editor with a simple `<pre>` tag to prevent web worker crashes in Node.js/jsdom.
+  - Global `next/dynamic` mock: Forces synchronous resolution of lazy-loaded components.
+  - Global `next/navigation` mock: Shims routing functions.
+
+### Test Suites
+- **UI Components (`Button.test.tsx`, `Badge.test.tsx`)**: Tests rendering, props (sizes, variants, icons), and click handling.
+- **Chat Components (`ChatInput.test.tsx`, `QueryCard.test.tsx`)**: Tests complex logic such as character counting, rate limit countdown timers, alternative query tab switching, and conditional rendering based on risk levels. — **39 frontend tests total.**
+
+**Running Frontend Tests:**
+```powershell
+cd frontend
+npm run test
+```
+
+--- mod13.txt ---
+
+# Module 13: SQL-to-Chart Visualization
+
+This module adds interactive chart visualization for SELECT query results
+using Recharts, with AI-generated chart titles and insights.
+
+## Feature Overview
+
+After a SELECT query executes and ResultsTable shows data, a "Visualize"
+button appears in the results panel header (alongside CSV/JSON export).
+Clicking it slides in a professional-quality chart below the results table.
+
+## Chartability Rules
+
+The Visualize button only appears when ALL of these conditions are met:
+- Minimum 2 columns required
+- Minimum 2 rows required
+- At least one numeric column required (every row's value must be numeric)
+- Query is a SELECT (never shown for INSERT/UPDATE/DELETE)
+
+## Chart Types
+
+| Type     | When Available                                      |
+|----------|-----------------------------------------------------|
+| Bar      | Always (1+ numeric column)                          |
+| Line     | X-axis is sequential (dates, months, years, numbers)|
+| Area     | Same as Line                                        |
+| Donut    | 1 categorical + 1 numeric + ≤8 rows                |
+| Composed | 2+ numeric columns (first=Bar, rest=Line overlay)   |
+
+## Data Analysis (Client-Side)
+
+analyzeDataForChart() runs in the browser — no API call needed:
+- Numeric detection: every single row's value must be numeric for a column
+  to be classified as numeric. One non-numeric value makes it categorical.
+- Chart type auto-selected based on data shape.
+- User can manually switch between available types via tab switcher.
+
+## AI Chart Insight (Non-Blocking)
+
+POST /api/query/chart-insight
+- Auth: JWT required
+- Rate limit: 5/5minutes (same as /generate)
+- Body: { sql, columns, row_count }
+- Response: { title, insight }
+- Chart renders immediately with skeleton loading state
+- AI title/insight updates when response arrives
+- Falls back silently on any error:
+  - title: first table name from SQL FROM clause
+  - insight: "{row_count} rows returned"
+
+## Chart Styling
+
+All charts follow the QueryMind dark theme:
+- Color palette: Electric teal, Deep purple, Amber, Red, Blue, Emerald
+- Container: #1a1a24 background, #2a2a3a borders, 12px border-radius
+- Custom tooltip (not Recharts default) with dark background
+- Y-axis auto-formatting: 1000→1K, 1000000→1M
+- Geist Mono font for axis labels and tooltip values
+
+## PNG Export
+
+"Download PNG" button captures the chart container using html2canvas
+with 2x scale, #1a1a24 background. Errors shown as toast notifications.
+
+## Files Created
+
+- frontend/components/results/ChartView.tsx — Main chart component
+- frontend/components/results/ChartInsight.tsx — AI insight fetcher
+- backend/routers/chart.py — Chart insight endpoint
+
+## Files Modified
+
+- frontend/components/results/ResultsTable.tsx — Visualize button + panel
+- frontend/lib/api.ts — chartInsight() method
+- backend/main.py — chart router registration
+- backend/services/ai_service.py — call_llm() helper
+
+## Phase 13b: Grok (xAI) as Fourth LLM Provider
+
+Added Grok-3-mini as a fourth LLM provider option:
+- Set LLM_PROVIDER=grok and XAI_API_KEY in environment to use
+- Uses OpenAI-compatible API (base_url='https://api.x.ai/v1')
+- No new SDK required — reuses the existing openai package
+- Added _generate_with_grok() and grok branches in explain_sql() and call_llm()
+- Added 'grok' to _PROVIDERS dispatch dict

@@ -142,10 +142,33 @@ export default function ResultsTable({
     success("JSON exported");
   }, [rows, success]);
 
-  /* ─── Empty state ──────────────────────────────────────────────────── */
+  /* ─── Non-tabular (DML / DDL) & empty states ───────────────────────── */
 
-  if (columns.length === 0 && rowCount === 0) {
-    return null;
+  if (columns.length === 0) {
+    return (
+      <div className="card animate-fade-in">
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-[var(--border-subtle)]">
+          <StatsBar
+            rowCount={rowCount}
+            execTimeMs={execTimeMs}
+            riskLevel={riskLevel}
+          />
+        </div>
+
+        <div className="px-4 py-10 text-center">
+          <Rows3
+            size={28}
+            className="text-[var(--accent-primary)] mx-auto mb-2"
+          />
+          <p className="text-sm text-[var(--text-primary)]">
+            Query executed successfully
+          </p>
+          <p className="text-xs text-[var(--text-muted)] mt-1">
+            {rowCount} row{rowCount !== 1 ? "s" : ""} affected · {execTimeMs}ms
+          </p>
+        </div>
+      </div>
+    );
   }
 
   if (rows.length === 0) {
@@ -153,7 +176,7 @@ export default function ResultsTable({
       <div className="card animate-fade-in">
         {/* Header bar */}
         <div className="flex items-center gap-3 px-4 py-3 border-b border-[var(--border-subtle)]">
-          <StatsBar rowCount={0} execTimeMs={execTimeMs} />
+          <StatsBar rowCount={0} execTimeMs={execTimeMs} riskLevel={riskLevel} />
         </div>
 
         <div className="px-4 py-10 text-center">

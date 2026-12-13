@@ -17,7 +17,7 @@ The backend test suite is built with `pytest` and `httpx` (for async testing). I
 - **Connections (`test_connections.py`)**: Tests CRUD operations and schema-per-user multi-tenant isolation.
 - **Encryption (`test_encryption.py`)**: Tests AES-256 Fernet round-trip, IV randomness, and key validation.
 - **Rate Limits (`test_rate_limit.py`)**: Verifies slowapi configuration string ("5/5minutes").
-- **Query & Validation (`test_query.py`, `test_validation.py`)**: Tests `sqlglot` parsing, statement type detection, risk assessment logic, and the core AI generation flow (using a mocked AI service).
+- **Query & Validation (`test_query.py`, `test_validation.py`)**: Tests `sqlglot` parsing, statement type detection, comment-aware risk assessment logic, `_validate_demo_isolation()` schema boundary enforcement, chart insights, and the core AI generation flow (using a mocked AI service). — **69 backend tests total.**
 
 **Running Backend Tests:**
 ```powershell
@@ -38,7 +38,7 @@ The frontend test suite uses Jest with the `jsdom` environment.
 
 ### Test Suites
 - **UI Components (`Button.test.tsx`, `Badge.test.tsx`)**: Tests rendering, props (sizes, variants, icons), and click handling.
-- **Chat Components (`ChatInput.test.tsx`, `QueryCard.test.tsx`)**: Tests complex logic such as character counting, rate limit countdown timers, alternative query tab switching, and conditional rendering based on risk levels.
+- **Chat Components (`ChatInput.test.tsx`, `QueryCard.test.tsx`)**: Tests complex logic such as character counting, rate limit countdown timers, alternative query tab switching, and conditional rendering based on risk levels. — **39 frontend tests total.**
 
 **Running Frontend Tests:**
 ```powershell
